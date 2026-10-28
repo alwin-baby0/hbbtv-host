@@ -2,6 +2,7 @@ import { LOCAL_STORAGE_KEYS, ROUTES } from '../../../constants/globalConstants';
 import { parseVodPlaylists } from '../../../Models';
 import { DetailService, UserService } from '../../../Services';
 import { constructRails } from '../../utils';
+import { getLocalProgress } from '../../../utils';
 
 export default async function (page, { movieId, cmpShown }) {
   page.removePoster?.()
@@ -27,9 +28,15 @@ export default async function (page, { movieId, cmpShown }) {
 
   if (localStorage.getItem(LOCAL_STORAGE_KEYS.USER_DATA)) {
     // const resFav = await UserService.getFavorites();
-    const resProgress = await UserService.getProgress(movieId);
+    const localPosition = getLocalProgress(movieId);
 
-    last_position = resProgress?.data?.progress?.position;
+    if (localPosition !== undefined) {
+      // Prefer the locally saved recently-watched progress; skip the API call.
+      last_position = localPosition;
+    } else {
+      const resProgress = await UserService.getProgress(movieId);
+      last_position = resProgress?.data?.progress?.position;
+    }
     // favorited = resFav?.data?.favorites?.some((element) => element.id === movieId);
   }
 

@@ -24,7 +24,7 @@ import {
   VIDEO_TYPES,
 } from '../../constants/globalConstants';
 import { Lifecycle, Metrics } from '@firebolt-js/sdk';
-import { t } from '../../utils';
+import { removeLocalRecentlyWatched, t, updateLocalProgress } from '../../utils';
 
 const states = ['Controls', 'Subtitles', 'SkipButton', 'Back', 'SubtitlesButton'];
 
@@ -1059,6 +1059,9 @@ export default class Player extends Lightning.Component {
             VideoPlayer.currentTime,
             VideoPlayer.duration
           );
+
+          // Keep the local copy in step, as the movie page prefers it over the API.
+          updateLocalProgress(this._props.videoId, VideoPlayer.currentTime);
         }
       }
     }
@@ -1282,6 +1285,7 @@ export default class Player extends Lightning.Component {
 
   $videoPlayerEnded() {
     UserService.deleteRecentlyWatched(this._props.videoId);
+    removeLocalRecentlyWatched(this._props.videoId);
 
     if (this._props.seriesID) {
       UserService.addSeriesProgress(

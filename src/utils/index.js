@@ -73,10 +73,66 @@ export async function refreshTokenOnOauth() {
 }
 
 /**
+ * Saves the recently-watched response locally, replacing any previous copy
+ * (see UserService.getRecentlyWatched).
+ */
+export function saveRecentlyWatchedLocal(data) {
+  localStorage.setItem(LOCAL_STORAGE_KEYS.RECENTLY_WATCHED, JSON.stringify(data));
+}
+
+/**
  * Removes the locally saved recently-watched response (see UserService.getRecentlyWatched).
  */
 export function clearRecentlyWatchedLocal() {
   localStorage.removeItem(LOCAL_STORAGE_KEYS.RECENTLY_WATCHED);
+}
+
+function readRecentlyWatchedLocal() {
+  return JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEYS.RECENTLY_WATCHED) || 'null');
+}
+
+// IDs may come back as numbers or strings, so compare them as strings.
+function isSameVideo(entry, videoId) {
+  return String(entry.id) === String(videoId);
+}
+
+function findLocalItem(saved, videoId) {
+  return saved?.recently_watched?.find((entry) => isSameVideo(entry, videoId));
+}
+
+/**
+ * Saved resume position for a video from the local recently-watched copy, or undefined
+ * if it isn't stored locally.
+ */
+export function getLocalProgress(videoId) {
+  return findLocalItem(readRecentlyWatchedLocal(), videoId)?.progress?.position;
+}
+
+/**
+ * Updates the resume position of a video in the local recently-watched copy, so it stays in
+ * step with what the player saved to the API. Does nothing if the video isn't stored locally.
+ */
+export function updateLocalProgress(videoId, position) {
+  if (position == 0) return
+  const saved = readRecentlyWatchedLocal();
+  const item = findLocalItem(saved, videoId);
+  if (!item) return;
+
+  item.progress = { ...item.progress, position };
+  saveRecentlyWatchedLocal(saved);
+}
+
+/**
+ * Removes a video from the local recently-watched copy (e.g. when it has been watched to the end).
+ */
+export function removeLocalRecentlyWatched(videoId) {
+  const saved = readRecentlyWatchedLocal();
+  const index = saved?.recently_watched?.findIndex((entry) => isSameVideo(entry, videoId)) ?? -1;
+  if (index === -1) return;
+
+  saved.recently_watched.splice(index, 1);
+  if (typeof saved.total === 'number') saved.total = Math.max(0, saved.total - 1);
+  saveRecentlyWatchedLocal(saved);
 }
 
 /**

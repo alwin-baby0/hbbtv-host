@@ -1,5 +1,5 @@
 import { API_METHODS, API_URLS, LOCAL_STORAGE_KEYS } from '../../constants/globalConstants';
-import { refreshTokenOnOauth } from '../../utils';
+import { refreshTokenOnOauth, saveRecentlyWatchedLocal } from '../../utils';
 import FetchingService from '../FetchingService';
 import { V2 } from '../utils';
 
@@ -134,7 +134,7 @@ class UserService extends FetchingService {
       await refreshTokenOnOauth();
     } else {
       // Keep only the latest response; each successful call overwrites the previous one.
-      localStorage.setItem(LOCAL_STORAGE_KEYS.RECENTLY_WATCHED, JSON.stringify(response?.data));
+      saveRecentlyWatchedLocal(response?.data);
       return response;
     }
   };
