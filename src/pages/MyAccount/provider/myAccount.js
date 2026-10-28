@@ -1,7 +1,7 @@
 import { AuthorizationService, UserService, VODS_PER_ROW } from '../../../Services';
 import { LOCAL_STORAGE_KEYS, RAIL_TYPES, TRANSLATIONS } from '../../../constants/globalConstants';
 import { parseVodUserContentData } from '../../../Models';
-import { t } from '../../../utils';
+import { clearRecentlyWatchedLocal, t } from '../../../utils';
 
 export default async function (page) {
   AuthorizationService.clearPollingInterval();
@@ -15,6 +15,10 @@ export default async function (page) {
   const recentlyWatched = localStorage.getItem(LOCAL_STORAGE_KEYS.USER_DATA)
     ? await UserService.getRecentlyWatched()
     : undefined;
+
+  if (recentlyWatched === undefined) {
+    clearRecentlyWatchedLocal();
+  }
 
   const parsedMovies = localStorage.getItem(LOCAL_STORAGE_KEYS.USER_DATA)
     ? parseVodUserContentData({

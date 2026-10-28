@@ -12,7 +12,7 @@ import {
 } from '../../constants/globalConstants';
 import { parseVodUserContentData } from '../../Models';
 import LogoutButton from '../../components/Buttons/LogoutButton/LogoutButton';
-import { hideElementsAndCheckCmp, t } from '../../utils';
+import { clearRecentlyWatchedLocal, hideElementsAndCheckCmp, t } from '../../utils';
 
 const states = ['LogoutButton', 'UserRecentlyWatched', 'UserFavorites'];
 
@@ -117,6 +117,10 @@ export default class MyAccount extends Lightning.Component {
     const recentlyWatched = localStorage.getItem(LOCAL_STORAGE_KEYS.USER_DATA)
       ? await UserService.getRecentlyWatched()
       : undefined;
+
+    if (recentlyWatched === undefined) {
+      clearRecentlyWatchedLocal();
+    }
 
     const parsedMovies = localStorage.getItem(LOCAL_STORAGE_KEYS.USER_DATA)
       ? parseVodUserContentData({

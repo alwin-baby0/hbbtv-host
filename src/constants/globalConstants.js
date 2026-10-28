@@ -71,6 +71,7 @@ export const LOCAL_STORAGE_KEYS = {
   USER_CONSENT: 'userConsentString',
   DIDOMI_CONFIG: 'didomiConfig',
   EPISODE_ID_DETAIL: 'episodeIdDetail',
+  RECENTLY_WATCHED: 'recentlyWatched',
 };
 
 export const CATEGORY_TYPES = {

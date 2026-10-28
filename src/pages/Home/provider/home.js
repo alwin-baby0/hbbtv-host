@@ -1,7 +1,7 @@
 import { LOCAL_STORAGE_KEYS, RAIL_TYPES, TRANSLATIONS } from '../../../constants/globalConstants';
 import { parseHomePageRailData } from '../../../Models';
 import { HomePageService, UserService } from '../../../Services';
-import { t } from '../../../utils';
+import { clearRecentlyWatchedLocal, t } from '../../../utils';
 
 async function checkImageVisibility(imageUrl) {
   return new Promise((resolve) => {
@@ -28,6 +28,10 @@ export default async function (page) {
   const recentlyWatched = localStorage.getItem(LOCAL_STORAGE_KEYS.USER_DATA)
     ? await UserService.getRecentlyWatched()
     : undefined;
+
+  if (recentlyWatched === undefined) {
+    clearRecentlyWatchedLocal();
+  }
 
   const parsedMovies = localStorage.getItem(LOCAL_STORAGE_KEYS.USER_DATA)
     ? parseHomePageRailData({

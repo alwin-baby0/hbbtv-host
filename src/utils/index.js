@@ -73,6 +73,13 @@ export async function refreshTokenOnOauth() {
 }
 
 /**
+ * Removes the locally saved recently-watched response (see UserService.getRecentlyWatched).
+ */
+export function clearRecentlyWatchedLocal() {
+  localStorage.removeItem(LOCAL_STORAGE_KEYS.RECENTLY_WATCHED);
+}
+
+/**
  * @param { keyof typeof defTr } key
  */
 export function t(key) {

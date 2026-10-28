@@ -133,6 +133,8 @@ class UserService extends FetchingService {
     if (!response) {
       await refreshTokenOnOauth();
     } else {
+      // Keep only the latest response; each successful call overwrites the previous one.
+      localStorage.setItem(LOCAL_STORAGE_KEYS.RECENTLY_WATCHED, JSON.stringify(response?.data));
       return response;
     }
   };
