@@ -14,10 +14,11 @@ export default class AccountButtons extends Lightning.Component {
     items: [],
   };
 
+  // No `collision` of its own: MyAccount's flex column stretches this row to full width, so as a
+  // pointer target it would sit on top of its buttons. Lightning still searches its children,
+  // because they have `collision: true`.
   static _template() {
-    return {
-      collision: true,
-    };
+    return {};
   }
 
   get _buttons() {
@@ -61,6 +62,8 @@ export default class AccountButtons extends Lightning.Component {
   // A button was hovered with the pointer: focus it here, then let MyAccount switch to this section.
   $handleStateHover(index) {
     this._index = index;
+    // Move Lightning's focus too, so the previously focused button gets _unfocus().
+    this._refocus();
     this.fireAncestors(
       '$handleStateHover',
       this.parent.children.indexOf(this),

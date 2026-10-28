@@ -303,7 +303,6 @@ export default class MyAccount extends Lightning.Component {
               favorites?.data?.favorites?.length !== 0 && {
               y: 350,
             }),
-            collision: true,
             h: 80,
             props: {
               parentState: 'AccountButtons',
