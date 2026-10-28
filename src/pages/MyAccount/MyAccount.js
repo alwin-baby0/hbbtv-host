@@ -11,10 +11,10 @@ import {
   IMG_PATH,
 } from '../../constants/globalConstants';
 import { parseVodUserContentData } from '../../Models';
-import LogoutButton from '../../components/Buttons/LogoutButton/LogoutButton';
+import AccountButtons from './AccountButtons';
 import { clearRecentlyWatchedLocal, hideElementsAndCheckCmp, t } from '../../utils';
 
-const states = ['LogoutButton', 'UserRecentlyWatched', 'UserFavorites'];
+const states = ['AccountButtons', 'UserRecentlyWatched', 'UserFavorites'];
 
 export default class MyAccount extends Lightning.Component {
   _contentId = 0;
@@ -86,8 +86,8 @@ export default class MyAccount extends Lightning.Component {
     return this.tag('Content.QRContainer.RecentlyWatched');
   }
 
-  get _LogoutButton() {
-    return this.tag('Content.QRContainer.LogoutButton');
+  get _AccountButtons() {
+    return this.tag('Content.QRContainer.AccountButtons');
   }
 
   set props(props) {
@@ -296,25 +296,35 @@ export default class MyAccount extends Lightning.Component {
               }),
             },
           },
-          LogoutButton: {
+          AccountButtons: {
             zIndex: 4,
-            type: LogoutButton,
+            type: AccountButtons,
             ...(favorites?.data?.favorites &&
               favorites?.data?.favorites?.length !== 0 && {
               y: 350,
             }),
             collision: true,
-            h: 65,
+            h: 80,
             props: {
-              parentState: 'LogoutButton',
-              label: t(TRANSLATIONS.LOGOUT),
-              fontSize: 40,
-              width: 250,
-              callback: async () => {
-                localStorage.removeItem(LOCAL_STORAGE_KEYS.USER_DATA);
-                AuthorizationService.clearPollingInterval();
-                Router.reload()
-              },
+              parentState: 'AccountButtons',
+              items: [
+                {
+                  label: t(TRANSLATIONS.LOGOUT),
+                  x: 0,
+                  callback: async () => {
+                    localStorage.removeItem(LOCAL_STORAGE_KEYS.USER_DATA);
+                    AuthorizationService.clearPollingInterval();
+                    Router.reload()
+                  },
+                },
+                {
+                  label: t(TRANSLATIONS.DELETE_ACCOUNT),
+                  x: 380,
+                  callback: () => {
+                    // TODO: delete-account flow (no API for it in the app yet).
+                  },
+                },
+              ],
             },
           },
         },
@@ -323,7 +333,7 @@ export default class MyAccount extends Lightning.Component {
       !recentlyWatched?.data?.recently_watched ||
         recentlyWatched?.data?.recently_watched?.length === 0
         ? !favorites?.data?.favorites || favorites?.data?.favorites?.length === 0
-          ? this._setState('LogoutButton')
+          ? this._setState('AccountButtons')
           : this._setState('UserFavorites')
         : this._setState('UserRecentlyWatched');
     }
@@ -358,9 +368,9 @@ export default class MyAccount extends Lightning.Component {
 
   static _states() {
     return [
-      class LogoutButton extends this {
+      class AccountButtons extends this {
         _getFocused() {
-          return this._LogoutButton;
+          return this._AccountButtons;
         }
 
         _handleUp() {
@@ -404,7 +414,7 @@ export default class MyAccount extends Lightning.Component {
           const { favorites } = this._props;
 
           !favorites?.data?.favorites || favorites?.data?.favorites?.length === 0
-            ? this._setState('LogoutButton')
+            ? this._setState('AccountButtons')
             : this._setState('UserFavorites');
         }
       },
@@ -432,7 +442,7 @@ export default class MyAccount extends Lightning.Component {
             return true;
           }
 
-          this._setState('LogoutButton');
+          this._setState('AccountButtons');
         }
       },
     ];

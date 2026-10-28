@@ -1,7 +1,7 @@
 import { Colors, Lightning } from '@lightningjs/sdk';
 import colors from '../../../../reskin/colors.json';
 
-export default class LogoutButton extends Lightning.Component {
+export default class SimpleButton extends Lightning.Component {
   _props = {
     label: '',
     callback: () => { },

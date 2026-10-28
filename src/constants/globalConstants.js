@@ -187,6 +187,7 @@ export const TRANSLATIONS = {
   LANGUAGES: 'languages',
   LOGGED_IN_MSG: 'logged_in_message',
   LOGOUT: 'logout',
+  DELETE_ACCOUNT: 'delete_account',
   MY_ACCOUNT: 'my_account',
   NOW: 'now',
   NO_RESULTS: 'no_results',
