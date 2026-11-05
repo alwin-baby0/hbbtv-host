@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "revision": "1",
+  "environments": {
+    "production": {
+      "apiUrl": "https://api-live.wedo.tv/2.0.5-latest",
+      "apiUrlFallback": "https://api-live.wedotv02.com/2.0.5-latest",
+      "authUrl": "https://oauth2.wedotv.com",
+      "applicasterUrl": "https://api-applicaster.wedo.tv"
+    },
+    "testing": {
+      "apiUrl": "#",
+      "apiUrlFallback": "#",
+      "authUrl": "#",
+      "applicasterUrl": "#"
+    }
+  },
+  "contentFeed": {
+    "enabled": true,
+    "schedule": {
+      "mode": "hourly",
+      "everyHours": 1,
+      "timeZone": "UTC"
+    }
+  },
+  "androidPlayer": {
+    "maxHeapAllocationPercent": 0.125
+  }
+}
