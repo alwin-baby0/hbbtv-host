@@ -39,6 +39,7 @@
   "manage": "Manage",
   "watch_now": "Watch Now",
   "delete_account": "Delete account",
+  "delete_account_question": "Are you sure you want to delete your account? This action cannot be undone.",
   "logged_in_message": "Hello, you are logged in. Ready for new discoveries?",
   "recently_watched": "Recently Watched",
   "coming_soon": "Coming Soon",

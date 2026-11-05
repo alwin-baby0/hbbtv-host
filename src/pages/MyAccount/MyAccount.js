@@ -320,7 +320,9 @@ export default class MyAccount extends Lightning.Component {
                   label: t(TRANSLATIONS.DELETE_ACCOUNT),
                   x: 380,
                   callback: () => {
-                    // TODO: delete-account flow (no API for it in the app yet).
+                    this.fireAncestors('$deleteAccount', () => {
+                      // TODO: delete-account flow (no API for it in the app yet).
+                    });
                   },
                 },
               ],

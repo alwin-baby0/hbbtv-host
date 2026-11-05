@@ -342,6 +342,27 @@ export default class App extends Router.App {
     this.application.closeApp();
   }
 
+  $deleteAccount(onConfirm) {
+    const dialog = this._Dialog;
+    dialog.open({
+      message: t(TRANSLATIONS.DELETE_ACCOUNT_QUESTION),
+      actions: [
+        {
+          label: t(TRANSLATIONS.CANCEL),
+          action: () => {
+            dialog.close();
+          },
+        },
+        {
+          label: t(TRANSLATIONS.DELETE_ACCOUNT),
+          action: () => {
+            onConfirm && onConfirm();
+          },
+        },
+      ],
+    });
+  }
+
   $appClose() {
     const dialog = this._Dialog;
     dialog.open({
