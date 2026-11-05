@@ -310,11 +310,7 @@ export default class MyAccount extends Lightning.Component {
                 {
                   label: t(TRANSLATIONS.LOGOUT),
                   x: 0,
-                  callback: async () => {
-                    localStorage.removeItem(LOCAL_STORAGE_KEYS.USER_DATA);
-                    AuthorizationService.clearPollingInterval();
-                    Router.reload()
-                  },
+                  callback: () => this.logout(),
                 },
                 {
                   label: t(TRANSLATIONS.DELETE_ACCOUNT),
@@ -324,7 +320,11 @@ export default class MyAccount extends Lightning.Component {
                       this.fireAncestors('$setRequestLoaderVisibility', true);
                       const response = await UserService.deleteAccount();
                       this.fireAncestors('$setRequestLoaderVisibility', false);
-                      this.fireAncestors('$deleteAccountStatus', response?.data);
+                      this.fireAncestors(
+                        '$deleteAccountStatus',
+                        response?.data,
+                        response?.data?.success === true ? () => this.logout() : undefined
+                      );
                     });
                   },
                 },
@@ -341,6 +341,12 @@ export default class MyAccount extends Lightning.Component {
           : this._setState('UserFavorites')
         : this._setState('UserRecentlyWatched');
     }
+  }
+
+  logout() {
+    localStorage.removeItem(LOCAL_STORAGE_KEYS.USER_DATA);
+    AuthorizationService.clearPollingInterval();
+    Router.reload();
   }
 
   async userLoginButtonsUpdate() {

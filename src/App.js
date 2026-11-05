@@ -386,10 +386,15 @@ export default class App extends Router.App {
 
   /**
    * @param {{ success: boolean; message?: string } | undefined} data delete-account API response body
+   * @param {() => void} [onClose] runs after the Close button is pressed
    */
-  $deleteAccountStatus(data) {
+  $deleteAccountStatus(data, onClose) {
     const dialog = this._Dialog;
     const success = data?.success === true;
+    const close = () => {
+      dialog.close();
+      onClose && onClose();
+    };
     dialog.open({
       message:
         data?.message ||
@@ -397,9 +402,7 @@ export default class App extends Router.App {
       actions: [
         {
           label: t(TRANSLATIONS.CLOSE),
-          action: () => {
-            dialog.close();
-          },
+          action: close,
         },
       ],
     });
