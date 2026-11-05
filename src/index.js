@@ -34,6 +34,7 @@ import {
   LoggingService,
   AuthorizationService,
   DidomiService,
+  ConfigService,
 } from './Services/index.js';
 import { EVENT_NAMES, LOCAL_STORAGE_KEYS, LOG_LEVEL } from './constants/globalConstants.js';
 
@@ -120,6 +121,7 @@ sequence([
         localStorage.setItem(LOCAL_STORAGE_KEYS.DIDOMI_CONFIG, JSON.stringify(userNotice));
       });
   },
+  async () => await ConfigService.init(),
   () => FetchingService.init(),
   async () => {
     if (process.env.APP_USE_GA === 'true') {

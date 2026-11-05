@@ -40,8 +40,6 @@ class ConfigService {
     try {
       const { data } = await axios.get(CONFIG_URL, {
         timeout: FETCH_TIMEOUT,
-        // Changes hourly so the 30-day Cache-Control on the file can't pin an old copy.
-        params: { cachebuster: Math.floor(Date.now() / ONE_HOUR_MS) },
       });
 
       if (!isValidConfig(data)) {
