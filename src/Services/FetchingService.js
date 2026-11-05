@@ -48,15 +48,16 @@ export default class FetchingService {
    * @param {string} url url to the endpoint
    * @param {string} method GET | PUT | DELETE...
    * @param {object} params params to pass to request
+   * @param {number} retries max attempts; pass 1 for non-idempotent calls
    * @returns {Promise<any>} Returns Promise to await the request result
    */
-  async _request({ url, ...options }) {
+  async _request({ url, retries = 3, ...options }) {
     this.#loading = true;
 
     const attempt = async (fullUrl) => {
       let lastErr;
 
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < retries; i++) {
         try {
           const authDeviceCode = localStorage.getItem(LOCAL_STORAGE_KEYS.AUTH_DEVICE_CODE);
 
@@ -75,7 +76,7 @@ export default class FetchingService {
           lastErr = err;
 
           if (!status) continue; // network error → retry
-          if (i < 2) {
+          if (i < retries - 1) {
             await new Promise((resolve) => setTimeout(resolve, 1000));
           } else {
             throw err;

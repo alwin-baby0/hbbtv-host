@@ -271,6 +271,36 @@ class UserService extends FetchingService {
     }
   };
 
+  _deleteAccountRequest = null;
+
+  // Sends the delete-account confirmation email. Not retried (each attempt sends an email), and
+  // repeated calls while one is in flight share the same request.
+  deleteAccount = () => {
+    if (this._deleteAccountRequest) return this._deleteAccountRequest;
+
+    const userData = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEYS.USER_DATA));
+
+    this._deleteAccountRequest = this._request({
+      url: `/${API_URLS.DELETE_ACCOUNT}`,
+      apiVersion: V2,
+      method: API_METHODS.POST,
+      retries: 1,
+      headers: {
+        Authorization: `Bearer ${userData.access_token}`,
+        'Content-Type': 'application/json',
+        'X-API-Live-Key': process.env.APP_LIVE_KEY,
+      },
+      data: {
+        method: 'email',
+        lang: localStorage.getItem(LOCAL_STORAGE_KEYS.LANGUAGE_CODE) || 'en',
+      },
+    }).finally(() => {
+      this._deleteAccountRequest = null;
+    });
+
+    return this._deleteAccountRequest;
+  };
+
   addSeriesProgress = async (videoID, seriesID, episodeNumber, seasonNumber, position) => {
     const userData = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEYS.USER_DATA));
 

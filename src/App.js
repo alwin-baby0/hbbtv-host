@@ -37,6 +37,19 @@ export default class App extends Router.App {
           yPos: 540,
         },
       },
+      RequestLoader: {
+        type: LoadingScreenComponent,
+        visible: false,
+        rect: true,
+        w: 1920,
+        h: 1080,
+        zIndex: 103,
+        color: Colors('#000000').alpha(0.6).get(),
+        props: {
+          xPos: 960,
+          yPos: 540,
+        },
+      },
       Background: {
         w: 1920,
         h: 1080,
@@ -67,6 +80,10 @@ export default class App extends Router.App {
 
   get _Dialog() {
     return this.tag('Dialog');
+  }
+
+  get _RequestLoader() {
+    return this.tag('RequestLoader');
   }
 
   $setNavbarVisibility(isVisible) {
@@ -357,6 +374,31 @@ export default class App extends Router.App {
           label: t(TRANSLATIONS.DELETE_ACCOUNT),
           action: () => {
             onConfirm && onConfirm();
+          },
+        },
+      ],
+    });
+  }
+
+  $setRequestLoaderVisibility(isVisible) {
+    this._RequestLoader.visible = isVisible;
+  }
+
+  /**
+   * @param {{ success: boolean; message?: string } | undefined} data delete-account API response body
+   */
+  $deleteAccountStatus(data) {
+    const dialog = this._Dialog;
+    const success = data?.success === true;
+    dialog.open({
+      message:
+        data?.message ||
+        t(success ? TRANSLATIONS.DELETE_ACCOUNT_SUCCESS : TRANSLATIONS.DELETE_ACCOUNT_FAILED),
+      actions: [
+        {
+          label: t(TRANSLATIONS.CLOSE),
+          action: () => {
+            dialog.close();
           },
         },
       ],

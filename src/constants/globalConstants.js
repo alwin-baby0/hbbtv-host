@@ -160,6 +160,7 @@ export const API_URLS = {
   ADD_PROGRESS: 'oauth/progress',
   GET_SERIES_PROGRESS: 'oauth/series-progress',
   ADD_SERIES_PROGRESS: 'oauth/series-progress',
+  DELETE_ACCOUNT: 'oauth/delete-account',
   GET_SETTINGS: 'getSettings',
   LOGGING: 'api/log',
 };
@@ -190,6 +191,9 @@ export const TRANSLATIONS = {
   DELETE_ACCOUNT: 'delete_account',
   DELETE_ACCOUNT_QUESTION: 'delete_account_question',
   CANCEL: 'cancel',
+  CLOSE: 'close',
+  DELETE_ACCOUNT_SUCCESS: 'delete_account_success',
+  DELETE_ACCOUNT_FAILED: 'delete_account_failed',
   MY_ACCOUNT: 'my_account',
   NOW: 'now',
   NO_RESULTS: 'no_results',
