@@ -5,14 +5,13 @@ import { Metrics } from '@firebolt-js/sdk';
 import { getDeviceInfo, getDeviceType } from '../utils/device';
 import { LOCAL_STORAGE_KEYS, LOG_LEVEL } from '../constants/globalConstants';
 import { LoggingService } from './LoggingService/index.js';
-
-const API_BASE_URL = process.env.APP_BASE_URL;
-const BACKUP_API_URL = process.env.APP_BACKUP_URL;
+import { ConfigService } from './ConfigService/index.js';
 
 export default class FetchingService {
   // we create static instance of axios to be unique throught the project
   static axiosInstance = null;
-  static activeBaseUrl = API_BASE_URL;
+  // set on the first request, from ConfigService (read then, as it loads during app startup)
+  static activeBaseUrl = null;
   static baseUrlResolved = false;
 
   static init() {
@@ -91,8 +90,8 @@ export default class FetchingService {
       //Decide about api url initially
       if (!FetchingService.baseUrlResolved) {
         try {
-          const res = await attempt(API_BASE_URL + url); //for testing remove +url since dummy api doesn't support that
-          FetchingService.activeBaseUrl = API_BASE_URL;
+          const res = await attempt(ConfigService.apiUrl + url); //for testing remove +url since dummy api doesn't support that
+          FetchingService.activeBaseUrl = ConfigService.apiUrl;
           FetchingService.baseUrlResolved = true;
           return this.#onSuccess(res);
         } catch (err) {
@@ -101,10 +100,10 @@ export default class FetchingService {
           // if (status && String(status)[0] === '5') {
           if (!status) {
             console.warn('Primary API failed, switching to fallback');
-            FetchingService.activeBaseUrl = BACKUP_API_URL;
+            FetchingService.activeBaseUrl = ConfigService.apiUrlFallback;
             FetchingService.baseUrlResolved = true;
 
-            const res = await attempt(BACKUP_API_URL + url);
+            const res = await attempt(ConfigService.apiUrlFallback + url);
             return this.#onSuccess(res);
           }
 

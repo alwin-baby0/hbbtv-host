@@ -5,7 +5,6 @@ import { LOCAL_STORAGE_KEYS } from '../../constants/globalConstants';
 const CONFIG_URL = process.env.APP_CONFIG_URL;
 const CONFIG_ENV = process.env.APP_CONFIG_ENV;
 const FETCH_TIMEOUT = 3000;
-const ONE_HOUR_MS = 60 * 60 * 1000;
 const URL_KEYS = ['apiUrl', 'apiUrlFallback', 'authUrl', 'applicasterUrl'];
 
 const isValidConfig = (config) => !!config?.environments?.[CONFIG_ENV];
