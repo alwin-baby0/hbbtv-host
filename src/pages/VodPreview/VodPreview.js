@@ -14,6 +14,9 @@ import {
 } from '../../constants/globalConstants';
 import { railItemConstructor } from '../utils/railItems';
 import { hideElementsAndCheckCmp } from '../../utils/index';
+import { lastFeedRefreshBoundary, msToNextFeedRefresh } from '../../utils/feedRefresh';
+import { VodService } from '../../Services';
+import onVodPage from './provider/onVodPage';
 
 const states = ['VodContentContainer', 'VodContainer'];
 
@@ -24,6 +27,8 @@ export default class VodPreview extends Lightning.Component {
     fetchMoreHeroStripes: async () => null,
   };
   _reloadTimeout = null;
+  _feedFetchedAt = 0;
+  _refreshingFeed = false;
 
   static _template() {
     return {
@@ -58,26 +63,52 @@ export default class VodPreview extends Lightning.Component {
   }
 
   _active() {
-    clearTimeout(this._reloadTimeout);
-    // Reload at the next full hour of the clock (hh:00:00):
-    //   Date.now() % 1h        -> ms already elapsed in the current hour
-    //   1h - (Date.now() % 1h) -> ms remaining until that hour ends
-    // +1500ms buffer so the reload lands safely after the boundary, even if the timer fires slightly early.
-    this._reloadTimeout = setTimeout(() => {
-      localStorage.setItem(LOCAL_STORAGE_KEYS.LANGUAGE_SWITCHED, true);
-      window.location.reload()
-    }, 60 * 60 * 1000 - (Date.now() % (60 * 60 * 1000)) + 1500)
-
-    if (window.refreshFeed) {
-      localStorage.setItem(LOCAL_STORAGE_KEYS.LANGUAGE_SWITCHED, true);
-      window.location.reload()
-      clearTimeout(this._reloadTimeout);
+    // A refresh boundary passed while this page was hidden -> refresh on return.
+    if (this._feedFetchedAt < lastFeedRefreshBoundary()) {
+      this.refreshFeed();
     }
+    this._scheduleFeedRefresh();
   }
 
   _inactive() {
     clearTimeout(this._reloadTimeout);
     this._reloadTimeout = null;
+  }
+
+  // Refreshes at the next boundary while the page stays visible, then reschedules.
+  // +1500ms buffer so the refresh lands safely after the boundary, even if the timer fires slightly early.
+  _scheduleFeedRefresh() {
+    clearTimeout(this._reloadTimeout);
+    this._reloadTimeout = setTimeout(() => {
+      this.refreshFeed();
+      this._scheduleFeedRefresh();
+    }, msToNextFeedRefresh() + 1500);
+  }
+
+  // Refetches the feed in place (no location.reload): clears the service cache for all vod types and
+  // the props' vodType guard, then re-runs the route's data provider, which sets this.props.
+  // If nothing comes back, the previous content is restored.
+  async refreshFeed() {
+    if (this._refreshingFeed) return;
+    this._refreshingFeed = true;
+    const previousProps = this._props;
+
+    try {
+      VodService.clearAllData();
+      this._props = { ...this._props, vodType: undefined };
+      await onVodPage(this, this.params);
+      if (!VodService.heroSectionItems && !VodService.vodStripes.length) {
+        throw new Error('empty feed');
+      }
+    } catch (error) {
+      console.warn('Feed refresh failed, keeping previous content:', error?.message);
+      this._props = { ...this._props, vodType: undefined };
+      this.props = previousProps;
+    } finally {
+      // Rebuilding the rows removed the focused elements; recompute the focus path.
+      this._refocus();
+      this._refreshingFeed = false;
+    }
   }
 
   _init() {
@@ -119,6 +150,7 @@ export default class VodPreview extends Lightning.Component {
     }
 
     if (this._props.vodType !== vodType) {
+      this._feedFetchedAt = Date.now();
       this._props = { ...this._props, ...props };
       const { content, items, sliderData } = this._props;
 

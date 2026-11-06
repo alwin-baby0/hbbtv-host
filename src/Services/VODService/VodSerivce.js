@@ -237,6 +237,24 @@ class VodService extends FetchingService {
     this.#heroSectionItems = undefined;
   }
 
+  /**
+   * Clears fetched data for every vod type so each refetches on its next initialFetch.
+   * Mutates in place: #state and #initState share the per-type objects.
+   */
+  clearAllData() {
+    Object.values(this.#state).forEach((state) =>
+      Object.assign(state, {
+        contentStripe: undefined,
+        vodStripes: [],
+        pointer: 2,
+        stripesFetched: 0,
+        hasMore: true,
+        page: 1,
+      })
+    );
+    this.#heroSectionItems = undefined;
+  }
+
   get heroSectionItems() {
     return this.#heroSectionItems;
   }

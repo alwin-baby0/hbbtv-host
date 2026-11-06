@@ -6,6 +6,8 @@ import { HomePageService } from '../../Services';
 import { railItemConstructor } from '../utils/railItems';
 import { ROUTES, RAIL_TYPES, LOCAL_STORAGE_KEYS } from '../../constants/globalConstants';
 import { hideElements, hideElementsAndCheckCmp } from '../../utils';
+import { lastFeedRefreshBoundary, msToNextFeedRefresh } from '../../utils/feedRefresh';
+import home from './provider/home';
 
 export default class Home extends Lightning.Component {
   _props = {
@@ -13,6 +15,8 @@ export default class Home extends Lightning.Component {
     railData: [],
   };
   _reloadTimeout = null;
+  _feedFetchedAt = 0;
+  _refreshingFeed = false;
 
   static _template() {
     return {
@@ -58,21 +62,11 @@ export default class Home extends Lightning.Component {
       });
     }
 
-    clearTimeout(this._reloadTimeout);
-    // Reload at the next full hour of the clock (hh:00:00):
-    //   Date.now() % 1h        -> ms already elapsed in the current hour
-    //   1h - (Date.now() % 1h) -> ms remaining until that hour ends
-    // +1500ms buffer so the reload lands safely after the boundary, even if the timer fires slightly early.
-    this._reloadTimeout = setTimeout(() => {
-      localStorage.setItem(LOCAL_STORAGE_KEYS.LANGUAGE_SWITCHED, true);
-      window.location.reload()
-    }, 60 * 60 * 1000 - (Date.now() % (60 * 60 * 1000)) + 1500)
-
-    if (window.refreshFeed) {
-      localStorage.setItem(LOCAL_STORAGE_KEYS.LANGUAGE_SWITCHED, true);
-      window.location.reload()
-      clearTimeout(this._reloadTimeout);
+    // A refresh boundary passed while Home was hidden -> refresh on return.
+    if (this._feedFetchedAt < lastFeedRefreshBoundary()) {
+      this.refreshFeed();
     }
+    this._scheduleFeedRefresh();
 
     Router.setHistory([]);
   }
@@ -82,10 +76,47 @@ export default class Home extends Lightning.Component {
     this._reloadTimeout = null;
   }
 
+  // Refreshes at the next boundary while Home stays visible, then reschedules.
+  // +1500ms buffer so the refresh lands safely after the boundary, even if the timer fires slightly early.
+  _scheduleFeedRefresh() {
+    clearTimeout(this._reloadTimeout);
+    this._reloadTimeout = setTimeout(() => {
+      this.refreshFeed();
+      this._scheduleFeedRefresh();
+    }, msToNextFeedRefresh() + 1500);
+  }
+
+  // Refetches the feed in place (no location.reload): clears the service cache and the provider's
+  // early-return guard, then re-runs the route's data provider, which sets this.props.
+  // If nothing comes back, the previous content is restored.
+  async refreshFeed() {
+    if (this._refreshingFeed) return;
+    this._refreshingFeed = true;
+    const previousProps = this._props;
+
+    try {
+      HomePageService.resetData();
+      this._props = { ...this._props, sliderData: null, railData: [] };
+      await home(this);
+      if (!HomePageService.heroSectionItems && !HomePageService.stripes.length) {
+        throw new Error('empty feed');
+      }
+    } catch (error) {
+      console.warn('Feed refresh failed, keeping previous content:', error?.message);
+      this.props = previousProps;
+    } finally {
+      if (this._props.sliderData) this._setState('Hero');
+      // Rebuilding the rows removed the focused elements; recompute the focus path.
+      this._refocus();
+      this._refreshingFeed = false;
+    }
+  }
+
   /**
    * @param {{ sliderData: GalleryItem | null; railData: SimpleRailItem[]; }} props
    */
   set props(props) {
+    this._feedFetchedAt = Date.now();
     this._props = { ...this._props, ...props };
     const { sliderData, railData } = this._props;
 
