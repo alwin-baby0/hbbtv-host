@@ -3,7 +3,7 @@ import colors from '../../../../reskin/colors.json';
 import { createApiCtx } from '../../../Services/utils';
 import axios from 'axios';
 import { LOCAL_STORAGE_KEYS, ROUTES } from '../../../constants/globalConstants';
-import { InactivityService } from '../../../Services';
+import { ConfigService, InactivityService } from '../../../Services';
 import { unload } from '../../Player/HLS';
 
 export default class LanguageButton extends Lightning.Component {
@@ -135,7 +135,7 @@ export default class LanguageButton extends Lightning.Component {
   }
 
   #getLanguageTranslations = async (lngCode) => {
-    const translations = await axios(`${process.env.APP_BASE_URL_2}/lang/${lngCode}/app`, {
+    const translations = await axios(`${ConfigService.applicasterUrl}/lang/${lngCode}/app`, {
       params: {
         ctx: createApiCtx(),
       },

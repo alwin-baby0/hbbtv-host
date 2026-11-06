@@ -1,6 +1,6 @@
 import { LOCAL_STORAGE_KEYS, ROUTES } from '../../../constants/globalConstants';
 import { parseVodPlaylists } from '../../../Models';
-import { DetailService, UserService } from '../../../Services';
+import { ConfigService, DetailService, UserService } from '../../../Services';
 import { constructRails } from '../../utils';
 import { getLocalProgress } from '../../../utils';
 
@@ -15,7 +15,7 @@ export default async function (page, { movieId, cmpShown }) {
 
   if (movie.trailer) {
     const movieTrailer = await fetch(
-      `${process.env.APP_BASE_URL_2}/getMovie?id=${movie.trailer.trim()}`
+      `${ConfigService.applicasterUrl}/getMovie?id=${movie.trailer.trim()}`
     );
     const res = await movieTrailer.json();
 
