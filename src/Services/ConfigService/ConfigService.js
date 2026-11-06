@@ -7,11 +7,37 @@ const CONFIG_ENV = process.env.APP_CONFIG_ENV;
 const FETCH_TIMEOUT = 2000;
 const URL_KEYS = ['apiUrl', 'apiUrlFallback', 'authUrl', 'applicasterUrl'];
 
+// Bundled default: every full hour, UTC.
+const DEFAULT_CONTENT_FEED = fallbackConfig.contentFeed;
+const HOURLY_INTERVALS = [1, 2, 3, 4, 6, 8, 12, 24];
+
 const isValidConfig = (config) => !!config?.environments?.[CONFIG_ENV];
 const isValidUrl = (url) => typeof url === 'string' && url.startsWith('http');
 
+const isValidSchedule = (schedule) => {
+  if (typeof schedule?.timeZone !== 'string' || !schedule.timeZone) return false;
+
+  switch (schedule.mode) {
+    case 'hourly':
+      return HOURLY_INTERVALS.includes(schedule.everyHours);
+    case 'daily':
+      return (
+        Array.isArray(schedule.hours) &&
+        schedule.hours.length > 0 &&
+        schedule.hours.every((hour) => Number.isInteger(hour) && hour >= 0 && hour <= 23)
+      );
+    default:
+      return false;
+  }
+};
+
+// schedule must be valid even when enabled is false.
+const isValidContentFeed = (contentFeed) =>
+  typeof contentFeed?.enabled === 'boolean' && isValidSchedule(contentFeed.schedule);
+
 /**
- * Base URLs from the remote config (APP_CONFIG_URL), for the APP_CONFIG_ENV environment.
+ * Base URLs (for the APP_CONFIG_ENV environment) and contentFeed settings from the remote config
+ * (APP_CONFIG_URL).
  *
  * Cache-first: a valid cached config is used immediately and refreshed in the background for the
  * next launch. Without a cache, the remote config is awaited, falling back to the bundled copy.
@@ -19,6 +45,7 @@ const isValidUrl = (url) => typeof url === 'string' && url.startsWith('http');
 class ConfigService {
   constructor() {
     this.environment = {};
+    this.feedConfig = DEFAULT_CONTENT_FEED;
     this.apply(fallbackConfig);
   }
 
@@ -63,6 +90,7 @@ class ConfigService {
   }
 
   // Takes each URL from the config, falling back per key to the bundled config when it isn't a URL.
+  // An invalid contentFeed is replaced as a whole by the bundled one.
   apply(config) {
     const environment = config?.environments?.[CONFIG_ENV] || {};
     const fallbackEnvironment = fallbackConfig.environments[CONFIG_ENV] || {};
@@ -71,6 +99,10 @@ class ConfigService {
       urls[key] = isValidUrl(environment[key]) ? environment[key] : fallbackEnvironment[key];
       return urls;
     }, {});
+
+    this.feedConfig = isValidContentFeed(config?.contentFeed)
+      ? config.contentFeed
+      : DEFAULT_CONTENT_FEED;
   }
 
   get apiUrl() {
@@ -87,6 +119,11 @@ class ConfigService {
 
   get applicasterUrl() {
     return this.environment.applicasterUrl;
+  }
+
+  /** @returns {{ enabled: boolean; schedule: { mode: 'hourly' | 'daily'; everyHours?: number; hours?: number[]; timeZone: string } }} */
+  get contentFeed() {
+    return this.feedConfig;
   }
 }
 
