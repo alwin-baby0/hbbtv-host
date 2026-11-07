@@ -10,6 +10,10 @@ const formatters = {};
  * Offset (ms) of `timeZone`'s wall clock from UTC at `instant`.
  * Falls back to the device's own offset when the browser can't resolve the time zone
  * (no formatToParts before Chrome 57, or an unknown zone name).
+ *
+ * @param {string} timeZone IANA time zone name, e.g. 'Europe/Berlin'.
+ * @param {number} instant Timestamp (ms).
+ * @returns {number} Offset in ms; positive east of UTC.
  */
 const getTimeZoneOffset = (timeZone, instant) => {
   try {
@@ -46,7 +50,12 @@ const getTimeZoneOffset = (timeZone, instant) => {
   }
 };
 
-// Hours of the day (in the schedule's time zone) at which the feed refreshes, ascending.
+/**
+ * Hours of the day (in the schedule's time zone) at which the feed refreshes, ascending.
+ *
+ * @param {{ mode: 'hourly' | 'daily'; everyHours?: number; hours?: number[] }} schedule
+ * @returns {number[]} Hours 0–23.
+ */
 const getBoundaryHours = ({ mode, everyHours, hours }) => {
   if (mode === 'daily') {
     return hours.slice().sort((a, b) => a - b);
@@ -63,6 +72,9 @@ const getBoundaryHours = ({ mode, everyHours, hours }) => {
 /**
  * Refresh boundaries around `now`, as timestamps: the last one at or before `now` and the next one
  * after it.
+ *
+ * @param {number} now Timestamp (ms).
+ * @returns {{ last: number; next: number }} Timestamps (ms).
  */
 const getFeedRefreshBoundaries = (now) => {
   const { schedule } = ConfigService.contentFeed;
@@ -111,9 +123,21 @@ const getFeedRefreshBoundaries = (now) => {
   return { last, next };
 };
 
-// Most recent refresh boundary at or before `now`.
-export const lastFeedRefreshBoundary = (now = Date.now()) => getFeedRefreshBoundaries(now).last;
+/**
+ * Most recent refresh boundary at or before `now`.
+ *
+ * @param {number} [now=Date.now()] Timestamp (ms).
+ * @returns {number} Timestamp (ms); -Infinity when automatic refresh is disabled, so a fetched feed
+ *   never counts as stale.
+ */
+export const lastFeedRefreshBoundary = (now = Date.now()) =>
+  ConfigService.contentFeed.enabled ? getFeedRefreshBoundaries(now).last : -Infinity;
 
-// ms remaining until the next refresh boundary.
+/**
+ * Time remaining until the next refresh boundary.
+ *
+ * @param {number} [now=Date.now()] Timestamp (ms).
+ * @returns {number | null} ms until the next boundary; null when automatic refresh is disabled.
+ */
 export const msToNextFeedRefresh = (now = Date.now()) =>
-  getFeedRefreshBoundaries(now).next - now;
+  ConfigService.contentFeed.enabled ? getFeedRefreshBoundaries(now).next - now : null;

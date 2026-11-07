@@ -79,10 +79,13 @@ export default class VodPreview extends Lightning.Component {
   // +1500ms buffer so the refresh lands safely after the boundary, even if the timer fires slightly early.
   _scheduleFeedRefresh() {
     clearTimeout(this._reloadTimeout);
+    const msToNext = msToNextFeedRefresh();
+    if (msToNext === null) return; // automatic refresh disabled
+
     this._reloadTimeout = setTimeout(() => {
       this.refreshFeed();
       this._scheduleFeedRefresh();
-    }, msToNextFeedRefresh() + 1500);
+    }, msToNext + 1500);
   }
 
   // Refetches the feed in place (no location.reload): clears the service cache for all vod types and
