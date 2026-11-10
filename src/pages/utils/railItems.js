@@ -202,6 +202,14 @@ const constructHeroRailItems = (railItems, railItemsOptions, cardType) => {
   });
 };
 
+const padNumber = (number) => String(number).padStart(2, '0');
+
+// "S01 E01 - title", from meta.series season/episode; just the title when either is missing.
+const getEpisodeTitle = ({ title = '', seasonNumber, episodeNumber }) =>
+  seasonNumber && episodeNumber
+    ? `S${padNumber(seasonNumber)} E${padNumber(episodeNumber)} - ${title}`
+    : title;
+
 const constructEpisodeRailItems = (railItems, railItemsOptions) => {
   return railItems.map((railItem, index) => ({
     type: LandscapeRailItem,
@@ -214,7 +222,7 @@ const constructEpisodeRailItems = (railItems, railItemsOptions) => {
     },
     ...railItemsOptions,
     props: {
-      itemTitle: railItem.title,
+      itemTitle: getEpisodeTitle(railItem),
       itemSummary: railItem.summary,
       itemDescription: railItem.description,
       durationString: railItem.durationString,
