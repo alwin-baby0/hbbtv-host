@@ -444,7 +444,8 @@ export default class Player extends Lightning.Component {
 
       //video
       this.fireAncestors('$punchHole');
-      VideoPlayer.open(videoUrl);
+      // Start loading at the resume position instead of fetching the first segment at 0
+      VideoPlayer.open(videoUrl, continueTime ? { startPosition: continueTime } : {});
       if (continueTime)
         setTimeout(() => {
           VideoPlayer.seek(continueTime);

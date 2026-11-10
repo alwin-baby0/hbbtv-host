@@ -184,6 +184,8 @@ export const loader = (url, videoEl, options = {}) => {
     } else if (url.includes('.mp4')) {
       videoEl.src = url;
       videoEl.load();
+      // Before metadata loads this sets the start position, so loading begins there
+      if (options.startPosition) videoEl.currentTime = options.startPosition;
       //Buffer change
       videoEl.preload = 'auto';
       videoEl.setAttribute('preload', 'auto');
