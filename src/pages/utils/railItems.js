@@ -240,6 +240,7 @@ const constructEpisodeRailItems = (railItems, railItemsOptions) => {
                 duration: railItem.duration,
                 videoType: VIDEO_TYPES.SERIES,
                 seriesID: railItem.seriesId,
+                seasonId: railItem.seasonId,
                 ssai: result?.entry[0]?.extensions?.ssai ?? railItem.ssai,
                 episodeTitle: railItem.title,
                 seasonNumber: railItem.seasonNumber,

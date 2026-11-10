@@ -16,6 +16,7 @@ export default async function (page, { seriesId, seasonId, episodeId, title, cmp
   let position = 0;
   let lastPlayedEpisodeNumber;
   let lastPlayedSeasonNumber;
+  let lastPlayedSeasonId;
   let lastPlayedEpisodeUrl;
   let lastPlayedEpisodeTitle;
   let lastPlayedSeriesId;
@@ -69,8 +70,9 @@ export default async function (page, { seriesId, seasonId, episodeId, title, cmp
   if (localStorage.getItem(LOCAL_STORAGE_KEYS.USER_DATA)) {
     const resProgress = await UserService.getSeriesProgress(seriesId);
     position = resProgress.data?.progress?.position;
-    lastPlayedEpisodeNumber = resProgress.data?.progress?.episode_id;
-    lastPlayedSeasonNumber = resProgress.data?.progress?.season_id;
+    lastPlayedEpisodeNumber = resProgress.data?.progress?.episode_no;
+    lastPlayedSeasonNumber = resProgress.data?.progress?.season_no;
+    lastPlayedSeasonId = resProgress.data?.progress?.season_pk;
     lastPlayedEpisodeTitle = resProgress.data?.last_episode?.title || '';
     lastPlayedEpisodeUrl = resProgress.data?.last_episode?.files?.[0]?.url || galleryItem.url || '';
     lastPlayedSeriesId = resProgress.data?.progress?.video_id;
@@ -94,12 +96,14 @@ export default async function (page, { seriesId, seasonId, episodeId, title, cmp
     lastPlayedTitle: lastPlayedEpisodeTitle || undefined,
     lastPlayedEpisodeNumber: lastPlayedEpisodeNumber,
     lastPlayedSeasonNumber: lastPlayedSeasonNumber,
+    lastPlayedSeasonId,
     lastPlayedEpisodeDuration: lastPlayedEpisodeDuration,
     firstEpisodeVideoId: episodeId ?? galleryItem.firstEpisodeId,
     firstEpisodeUrl: galleryItem.videoUrl || seasonFirstEpUrl || galleryItem.firstEpisodeUrl,
     firstEpisodeTitle: galleryItem.firstEpisodeTitle || galleryItem.title || seasonFirstEpTitle,
     firstEpisodeEpisodeNumber: galleryItem.episodeNumber || galleryItem.firstEpisodeEpisodeNumber,
     firstEpisodeSeasonNumber: galleryItem.seasonNumber || galleryItem.firstEpisodeSeasonNumber,
+    firstEpisodeSeasonId: galleryItem.firstEpisodeSeasonId,
     seriesId: galleryItem.id,
     isDeeplinkEpisode: pathname.isDeeplinkEpisode,
     ssai: galleryItem.ssai,

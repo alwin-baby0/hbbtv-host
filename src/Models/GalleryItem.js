@@ -83,6 +83,7 @@ class GalleryItem {
         this.firstEpisodeId = first_episode?.id;
         this.firstEpisodeUrl = first_episode?.files[0]?.url;
         this.firstEpisodeTitle = first_episode?.title;
+        this.firstEpisodeSeasonId = first_episode?.season_id;
         this.firstEpisodeSeasonNumber = first_episode?.meta?.series?.season;
         this.firstEpisodeEpisodeNumber = first_episode?.meta?.series?.episode;
       }

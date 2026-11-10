@@ -1044,8 +1044,9 @@ export default class Player extends Lightning.Component {
           UserService.addSeriesProgress(
             this._props.videoId,
             this._props.seriesID,
-            this._props.episodeNumber,
+            this._props.seasonId,
             this._props.seasonNumber,
+            this._props.episodeNumber,
             VideoPlayer.currentTime
           );
         } else {
@@ -1291,8 +1292,9 @@ export default class Player extends Lightning.Component {
       UserService.addSeriesProgress(
         this._props.videoId,
         this._props.seriesID,
-        this._props.episodeNumber,
+        this._props.seasonId,
         this._props.seasonNumber,
+        this._props.episodeNumber,
         0
       );
     } else {

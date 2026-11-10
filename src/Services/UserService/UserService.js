@@ -268,7 +268,9 @@ class UserService extends FetchingService {
     return this._deleteAccountRequest;
   };
 
-  addSeriesProgress = async (videoID, seriesID, episodeNumber, seasonNumber, position) => {
+  // season_id/episode_id are IDs; season_no/episode_no are the display numbers (meta.series).
+  // The episode ID is the same as the video ID.
+  addSeriesProgress = async (videoID, seriesID, seasonID, seasonNumber, episodeNumber, position) => {
     const userData = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEYS.USER_DATA));
 
     const response = await this._request({
@@ -282,8 +284,10 @@ class UserService extends FetchingService {
       },
       data: {
         series_id: seriesID,
-        episode_id: episodeNumber,
-        season_id: seasonNumber,
+        season_id: seasonID,
+        episode_id: videoID,
+        season_no: seasonNumber,
+        episode_no: episodeNumber,
         video_id: videoID,
         position: position,
       },
