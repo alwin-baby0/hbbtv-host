@@ -72,6 +72,7 @@ export const LOCAL_STORAGE_KEYS = {
   DIDOMI_CONFIG: 'didomiConfig',
   EPISODE_ID_DETAIL: 'episodeIdDetail',
   RECENTLY_WATCHED: 'recentlyWatched',
+  SERIES_PROGRESS: 'seriesProgress',
   REMOTE_CONFIG: 'remoteConfig',
 };
 

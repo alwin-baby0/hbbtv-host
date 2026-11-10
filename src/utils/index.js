@@ -135,6 +135,60 @@ export function removeLocalRecentlyWatched(videoId) {
   saveRecentlyWatchedLocal(saved);
 }
 
+const SERIES_PROGRESS_LIMIT = 6;
+
+function readSeriesProgressLocal() {
+  return JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEYS.SERIES_PROGRESS) || '{}');
+}
+
+/**
+ * Saves a series-progress response (see UserService.getSeriesProgress) locally, keeping only the
+ * fields the series page reads, in the same shape. Keeps the SERIES_PROGRESS_LIMIT most recently
+ * watched series.
+ */
+export function saveSeriesProgressLocal(seriesId, data) {
+  const { progress, last_episode } = data || {};
+  if (!progress) return;
+
+  const saved = readSeriesProgressLocal();
+  saved[seriesId] = {
+    progress: {
+      season_id: progress.season_id,
+      episode_id: progress.episode_id,
+      video_id: progress.video_id,
+      position: progress.position,
+      last_watched_at: progress.last_watched_at ?? Math.floor(Date.now() / 1000),
+    },
+    last_episode: {
+      title: last_episode?.title,
+      duration: last_episode?.duration,
+      files: [{ url: last_episode?.files?.[0]?.url }],
+    },
+  };
+
+  const newestFirst = Object.keys(saved).sort(
+    (a, b) => saved[b].progress.last_watched_at - saved[a].progress.last_watched_at
+  );
+  newestFirst.slice(SERIES_PROGRESS_LIMIT).forEach((id) => delete saved[id]);
+
+  localStorage.setItem(LOCAL_STORAGE_KEYS.SERIES_PROGRESS, JSON.stringify(saved));
+}
+
+/**
+ * Locally saved series progress, in the series-progress response shape, or undefined if the
+ * series isn't stored locally.
+ */
+export function getSeriesProgressLocal(seriesId) {
+  return readSeriesProgressLocal()[seriesId];
+}
+
+/**
+ * Removes all locally saved series progress.
+ */
+export function clearSeriesProgressLocal() {
+  localStorage.removeItem(LOCAL_STORAGE_KEYS.SERIES_PROGRESS);
+}
+
 /**
  * @param { keyof typeof defTr } key
  */
