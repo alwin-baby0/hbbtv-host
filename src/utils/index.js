@@ -61,6 +61,16 @@ export async function checkCMP() {
   return true;
 }
 
+/**
+ * Logs the user out: removes the stored user data, stops device-code polling and reloads the
+ * current route.
+ */
+export function logout() {
+  localStorage.removeItem(LOCAL_STORAGE_KEYS.USER_DATA);
+  AuthorizationService.clearPollingInterval();
+  Router.reload();
+}
+
 export async function refreshTokenOnOauth() {
   const refreshResponse = await AuthorizationService.refreshToken();
 

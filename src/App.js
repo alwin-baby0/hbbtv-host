@@ -4,10 +4,10 @@ import Navbar from './components/widgets/Navbar/Navbar';
 import LoadingScreenComponent from './components/LoadingScreenComponent/LoadinScreenComponent';
 import Dialog from './components/widgets/Dialog/Dialog';
 import { getDeviceType } from './utils/device';
-import { DetailService, DidomiService, InactivityService } from './Services';
+import { DetailService, DidomiService, InactivityService, UserService } from './Services';
 import { IMG_PATH, ROUTES, TRANSLATIONS } from './constants/globalConstants';
 import { Lifecycle, Metrics } from '@firebolt-js/sdk';
-import { t } from './utils';
+import { logout, t } from './utils';
 import { unload } from './components/Player/HLS';
 import FetchingService from './Services/FetchingService';
 
@@ -376,6 +376,22 @@ export default class App extends Router.App {
           },
         },
       ],
+    });
+  }
+
+  /**
+   * Full delete-account flow: confirm dialog, delete request (with the request loader), result
+   * dialog, and logout after closing it when the deletion succeeded.
+   */
+  $requestAccountDeletion() {
+    this.$deleteAccount(async () => {
+      this.$setRequestLoaderVisibility(true);
+      const response = await UserService.deleteAccount();
+      this.$setRequestLoaderVisibility(false);
+      this.$deleteAccountStatus(
+        response?.data,
+        response?.data?.success === true ? logout : undefined
+      );
     });
   }
 

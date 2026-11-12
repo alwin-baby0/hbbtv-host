@@ -12,7 +12,7 @@ import {
 } from '../../constants/globalConstants';
 import { parseVodUserContentData } from '../../Models';
 import AccountButtons from './AccountButtons';
-import { clearRecentlyWatchedLocal, hideElementsAndCheckCmp, t } from '../../utils';
+import { clearRecentlyWatchedLocal, hideElementsAndCheckCmp, logout, t } from '../../utils';
 
 const states = ['AccountButtons', 'UserRecentlyWatched', 'UserFavorites'];
 
@@ -310,23 +310,12 @@ export default class MyAccount extends Lightning.Component {
                 {
                   label: t(TRANSLATIONS.LOGOUT),
                   x: 0,
-                  callback: () => this.logout(),
+                  callback: logout,
                 },
                 {
                   label: t(TRANSLATIONS.DELETE_ACCOUNT),
                   x: 380,
-                  callback: () => {
-                    this.fireAncestors('$deleteAccount', async () => {
-                      this.fireAncestors('$setRequestLoaderVisibility', true);
-                      const response = await UserService.deleteAccount();
-                      this.fireAncestors('$setRequestLoaderVisibility', false);
-                      this.fireAncestors(
-                        '$deleteAccountStatus',
-                        response?.data,
-                        response?.data?.success === true ? () => this.logout() : undefined
-                      );
-                    });
-                  },
+                  callback: () => this.fireAncestors('$requestAccountDeletion'),
                 },
               ],
             },
@@ -341,12 +330,6 @@ export default class MyAccount extends Lightning.Component {
           : this._setState('UserFavorites')
         : this._setState('UserRecentlyWatched');
     }
-  }
-
-  logout() {
-    localStorage.removeItem(LOCAL_STORAGE_KEYS.USER_DATA);
-    AuthorizationService.clearPollingInterval();
-    Router.reload();
   }
 
   async userLoginButtonsUpdate() {
