@@ -5,7 +5,13 @@ import LanguageButton from '../../components/Buttons/LanguageButton/LanguageButt
 import { ROUTES, TRANSLATIONS, IMG_PATH, LOCAL_STORAGE_KEYS } from '../../constants/globalConstants';
 import HorizontalContainer from '../../components/HorizontalContainer/HorizontalContainer';
 import Button from '../../components/Button/Button';
+import SimpleButton from '../../components/Buttons/SimpleButton/SimpleButton';
 import { hideElementsAndCheckCmp, t } from '../../utils';
+
+// Delete account sits below the Cookie Preferences button (CMPContainer y 350 + divider with its
+// margins 64 + button 95 + gap 30), or in the cookie section's place when Didomi isn't loaded
+const DELETE_ACCOUNT_Y_BELOW_CMP = 539;
+const DELETE_ACCOUNT_Y_WITHOUT_CMP = 350;
 
 export default class Settings extends Lightning.Component {
   static _template() {
@@ -111,6 +117,10 @@ export default class Settings extends Lightning.Component {
 
   get _Content() {
     return this.tag('Content');
+  }
+
+  get _DeleteAccountButton() {
+    return this.tag('Content.DeleteAccountButton');
   }
 
   _arrangeLngBtns(languages) {
@@ -251,6 +261,39 @@ export default class Settings extends Lightning.Component {
         },
       },
     });
+
+    // Only exists for a logged-in user; props are set on every visit, so this follows the login state
+    this._Content.patch({ DeleteAccountButton: undefined });
+    if (localStorage.getItem(LOCAL_STORAGE_KEYS.USER_DATA)) {
+      this._Content.patch({
+        DeleteAccountButton: {
+          type: SimpleButton,
+          collision: true,
+          x: 550,
+          y: window.Didomi ? DELETE_ACCOUNT_Y_BELOW_CMP : DELETE_ACCOUNT_Y_WITHOUT_CMP,
+          props: {
+            parentState: 'Account',
+            label: t(TRANSLATIONS.DELETE_ACCOUNT),
+            fontSize: 28,
+            height: 50,
+            callback: () => this.fireAncestors('$requestAccountDeletion'),
+          },
+        },
+      });
+    }
+
+    // Props can arrive on a page with no state yet (after a reload, before _active runs) or in the
+    // Account state while the button is gone (logged out): both would leave nothing focused
+    const state = this._getState();
+    if (!state) {
+      this._setState('Languages');
+    } else if (state === 'Account') {
+      if (this._DeleteAccountButton) {
+        this._refocus();
+      } else {
+        this._setState(window.Didomi ? 'CMP' : 'Languages');
+      }
+    }
   }
 
   _firstEnable() {
@@ -296,7 +339,11 @@ export default class Settings extends Lightning.Component {
         }
 
         _handleDown() {
-          if (window.Didomi) this._setState('CMP');
+          if (window.Didomi) {
+            this._setState('CMP');
+          } else if (this._DeleteAccountButton) {
+            this._setState('Account');
+          }
         }
       },
 
@@ -311,6 +358,26 @@ export default class Settings extends Lightning.Component {
           }
 
           this._setState('Languages');
+        }
+
+        _handleDown() {
+          if (this._DeleteAccountButton) {
+            this._setState('Account');
+          }
+        }
+      },
+
+      class Account extends this {
+        _getFocused() {
+          return this._DeleteAccountButton;
+        }
+
+        _handleUp() {
+          if (window.Didomi && window.didomiVisible) {
+            return true;
+          }
+
+          this._setState(window.Didomi ? 'CMP' : 'Languages');
         }
       },
     ];

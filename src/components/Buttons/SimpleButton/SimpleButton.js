@@ -1,10 +1,19 @@
 import { Colors, Lightning } from '@lightningjs/sdk';
 import colors from '../../../../reskin/colors.json';
 
+// Button height (without the focus border) the default sizes are based on
+const DEFAULT_HEIGHT = 65;
+
+/**
+ * Text button: transparent until focused, then filled with a focus border.
+ * props: { label, callback, fontSize?, height? }. `height` (default 65) scales the focus border and
+ * the horizontal padding along with it.
+ */
 export default class SimpleButton extends Lightning.Component {
   _props = {
     label: '',
     callback: () => { },
+    height: DEFAULT_HEIGHT,
   };
 
   static _template() {
@@ -41,13 +50,21 @@ export default class SimpleButton extends Lightning.Component {
     };
   }
 
+  // Sizes derived from `height`; the defaults give 65 / 80 / 100 as before
+  get _sizes() {
+    const { height } = this._props;
+    const padding = Math.round((height * 100) / DEFAULT_HEIGHT);
+    return { height, borderHeight: height + 15, padding, borderPadding: padding + 16 };
+  }
+
   _active() {
     setTimeout(() => {
       this.stage.once('frameStart', () => {
+        const { padding, borderPadding } = this._sizes;
         this._FocusBorder.patch({
-          w: this._Text.finalW + 116,
+          w: this._Text.finalW + borderPadding,
           Column: {
-            w: this._Text.finalW + 100,
+            w: this._Text.finalW + padding,
           },
         });
       });
@@ -66,9 +83,12 @@ export default class SimpleButton extends Lightning.Component {
     const { items, ...rest } = props;
     this._props = { ...this._props, ...rest };
     const { label, fontSize } = this._props;
+    const { height, borderHeight } = this._sizes;
 
     this._FocusBorder.patch({
+      h: borderHeight,
       Column: {
+        h: height,
         color: Colors(colors.unfocusedLanguage).alpha(0).get(),
         Text: {
           text: {
@@ -94,8 +114,8 @@ export default class SimpleButton extends Lightning.Component {
       () =>
         this._FocusBorder.patch({
           texture: Lightning.Tools.getRoundRect(
-            this._Text.finalW + 116,
-            80,
+            this._Text.finalW + this._sizes.borderPadding,
+            this._sizes.borderHeight,
             12,
             4,
             Colors(colors.focus).get(),
@@ -113,8 +133,8 @@ export default class SimpleButton extends Lightning.Component {
     setTimeout(() =>
       this._FocusBorder.patch({
         texture: Lightning.Tools.getRoundRect(
-          this._Text.finalW + 116,
-          80,
+          this._Text.finalW + this._sizes.borderPadding,
+          this._sizes.borderHeight,
           12,
           4,
           Colors(colors.background).alpha(0).get(),
