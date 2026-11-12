@@ -11,10 +11,10 @@ import {
   IMG_PATH,
 } from '../../constants/globalConstants';
 import { parseVodUserContentData } from '../../Models';
-import AccountButtons from './AccountButtons';
+import SimpleButton from '../../components/Buttons/SimpleButton/SimpleButton';
 import { clearRecentlyWatchedLocal, hideElementsAndCheckCmp, logout, t } from '../../utils';
 
-const states = ['AccountButtons', 'UserRecentlyWatched', 'UserFavorites'];
+const states = ['LogoutButton', 'UserRecentlyWatched', 'UserFavorites'];
 
 export default class MyAccount extends Lightning.Component {
   _contentId = 0;
@@ -86,8 +86,8 @@ export default class MyAccount extends Lightning.Component {
     return this.tag('Content.QRContainer.RecentlyWatched');
   }
 
-  get _AccountButtons() {
-    return this.tag('Content.QRContainer.AccountButtons');
+  get _LogoutButton() {
+    return this.tag('Content.QRContainer.LogoutButton');
   }
 
   set props(props) {
@@ -296,28 +296,21 @@ export default class MyAccount extends Lightning.Component {
               }),
             },
           },
-          AccountButtons: {
+          LogoutButton: {
             zIndex: 4,
-            type: AccountButtons,
+            type: SimpleButton,
             ...(favorites?.data?.favorites &&
               favorites?.data?.favorites?.length !== 0 && {
               y: 350,
             }),
-            h: 80,
+            collision: true,
+            h: 65,
             props: {
-              parentState: 'AccountButtons',
-              items: [
-                {
-                  label: t(TRANSLATIONS.LOGOUT),
-                  x: 0,
-                  callback: logout,
-                },
-                {
-                  label: t(TRANSLATIONS.DELETE_ACCOUNT),
-                  x: 380,
-                  callback: () => this.fireAncestors('$requestAccountDeletion'),
-                },
-              ],
+              parentState: 'LogoutButton',
+              label: t(TRANSLATIONS.LOGOUT),
+              fontSize: 40,
+              width: 250,
+              callback: logout,
             },
           },
         },
@@ -326,7 +319,7 @@ export default class MyAccount extends Lightning.Component {
       !recentlyWatched?.data?.recently_watched ||
         recentlyWatched?.data?.recently_watched?.length === 0
         ? !favorites?.data?.favorites || favorites?.data?.favorites?.length === 0
-          ? this._setState('AccountButtons')
+          ? this._setState('LogoutButton')
           : this._setState('UserFavorites')
         : this._setState('UserRecentlyWatched');
     }
@@ -361,9 +354,9 @@ export default class MyAccount extends Lightning.Component {
 
   static _states() {
     return [
-      class AccountButtons extends this {
+      class LogoutButton extends this {
         _getFocused() {
-          return this._AccountButtons;
+          return this._LogoutButton;
         }
 
         _handleUp() {
@@ -407,7 +400,7 @@ export default class MyAccount extends Lightning.Component {
           const { favorites } = this._props;
 
           !favorites?.data?.favorites || favorites?.data?.favorites?.length === 0
-            ? this._setState('AccountButtons')
+            ? this._setState('LogoutButton')
             : this._setState('UserFavorites');
         }
       },
@@ -435,7 +428,7 @@ export default class MyAccount extends Lightning.Component {
             return true;
           }
 
-          this._setState('AccountButtons');
+          this._setState('LogoutButton');
         }
       },
     ];
