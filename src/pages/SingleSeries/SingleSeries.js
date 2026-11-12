@@ -214,12 +214,11 @@ export default class SingleSeries extends Lightning.Component {
                 },
                 props: {
                   buttonIcon: Utils.asset(IMG_PATH.PLAY_BTN),
-                  buttonLabel: `${t(TRANSLATIONS.CONTINUE_WATCHING)?.toUpperCase()}${
-                    lastPlayedSeasonNumber && lastPlayedEpisodeNumber
+                  buttonLabel: `${t(TRANSLATIONS.CONTINUE_WATCHING)?.toUpperCase()}${lastPlayedSeasonNumber && lastPlayedEpisodeNumber
                       ? ` S${lastPlayedSeasonNumber} E${lastPlayedEpisodeNumber}`
                       : ''
-                  }`,
-                  width: 450,
+                    }`,
+                  width: 520,
                   height: 78,
                   position,
                   duration: lastPlayedEpisodeDuration,
