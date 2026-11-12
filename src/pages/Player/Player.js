@@ -1290,13 +1290,15 @@ export default class Player extends Lightning.Component {
     removeLocalRecentlyWatched(this._props.videoId);
 
     if (this._props.seriesID) {
+      // Save just before the end so Continue Watching shows this episode with a full progress bar
+      const { duration } = VideoPlayer;
       UserService.addSeriesProgress(
         this._props.videoId,
         this._props.seriesID,
         this._props.seasonId,
         this._props.seasonNumber,
         this._props.episodeNumber,
-        0
+        Number.isFinite(duration) ? Math.max(0, duration - 1) : 0
       );
     } else {
       UserService.addProgress(this._props.videoId, 0, VideoPlayer.duration);
