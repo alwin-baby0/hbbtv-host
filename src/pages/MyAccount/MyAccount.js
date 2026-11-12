@@ -32,7 +32,6 @@ export default class MyAccount extends Lightning.Component {
   constructor(context) {
     super(context);
     this.userLoginButtonsUpdate = this.userLoginButtonsUpdate.bind(this);
-    window.addEventListener('userLogIn', this.userLoginButtonsUpdate);
   }
 
   static _template() {
@@ -102,6 +101,10 @@ export default class MyAccount extends Lightning.Component {
   _enable() {
     if (!localStorage.getItem(LOCAL_STORAGE_KEYS.LANGUAGE_CODE))
       localStorage.setItem(LOCAL_STORAGE_KEYS.LANGUAGE_CODE, 'en');
+
+    // Added on every enable (not once in the constructor): _disable removes it, and the page
+    // instance is reused, so a constructor-only listener is gone after the first logout or visit
+    window.addEventListener('userLogIn', this.userLoginButtonsUpdate);
   }
 
   _disable() {
