@@ -1048,7 +1048,7 @@ export default class Player extends Lightning.Component {
             this._props.seasonId,
             this._props.seasonNumber,
             this._props.episodeNumber,
-            VideoPlayer.currentTime
+            VideoPlayer.currentTime < 1 ? 1 : VideoPlayer.currentTime
           );
         } else {
           UserService.addRecentlyWatched(
@@ -1058,7 +1058,7 @@ export default class Player extends Lightning.Component {
           );
           UserService.addProgress(
             this._props.videoId,
-            VideoPlayer.currentTime,
+            VideoPlayer.currentTime < 1 ? 1 : VideoPlayer.currentTime,
             VideoPlayer.duration
           );
 
