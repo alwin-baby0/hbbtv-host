@@ -777,6 +777,16 @@ export default class GalleryItem extends Lightning.Component {
               });
               return;
             }
+            if (videoType === 'event' && streamUrl) {
+              Router.navigate(ROUTES.PLAYER, {
+                videoUrl: streamUrl,
+                duration: 0,
+                videoType: VIDEO_TYPES.STREAM_NOW,
+                title,
+                shouldSaveProgress: false,
+              });
+              return;
+            }
             if (streamUrl) {
               Router.navigate(ROUTES.PLAYER, {
                 videoUrl: streamUrl,

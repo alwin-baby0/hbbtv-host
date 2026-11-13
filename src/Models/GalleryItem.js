@@ -102,7 +102,12 @@ class GalleryItem {
     }
 
     if (streams) {
-      const streamUrl = streams?.[0]?.m3u8 || streams?.[1]?.m3u8 || null;
+      const streamUrl =
+        streams?.[0]?.m3u8 ||
+        streams?.[1]?.m3u8 ||
+        streams?.[0]?.stream_url ||
+        streams?.[1]?.stream_url ||
+        null;
       this.streamUrl = streamUrl;
     }
 
