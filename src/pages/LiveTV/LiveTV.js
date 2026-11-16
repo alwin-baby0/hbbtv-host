@@ -176,10 +176,14 @@ export default class LiveTV extends Lightning.Component {
   $updateChannelInfo(matchingEntry, channelInfo, channelId) {
     this._props.lastId = matchingEntry.id;
 
-    // The channel the program belongs to, found by its id: the focused row may have moved on since
-    // the request, or have no channel at that index. Never move the focus from here.
+    // Find the program's channel by its id, not by the focused row: the focus may have moved on
+    // since the request, or that row may have no channel at its index
+    const isProgramChannel = (channel) => String(channel.id) === String(channelId);
     const channelImage =
-      EPGService.channelsItems?.find((channel) => String(channel.id) === String(channelId)) ||
+      // The shown list first: a category's channels need not be loaded in the "ALL" list
+      EPGService.filteredChannelsItems?.find(isProgramChannel) ||
+      EPGService.channelsItems?.find(isProgramChannel) ||
+      // Last resort: the channel of the focused row
       EPGService.filteredChannelsItems?.[this._EPGData._focusedIndex];
 
     this._Column.props = {
