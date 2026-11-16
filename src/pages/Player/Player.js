@@ -1035,35 +1035,39 @@ export default class Player extends Lightning.Component {
     const { shouldSaveProgress } = this._props;
     if (localStorage.getItem(LOCAL_STORAGE_KEYS.USER_DATA) && shouldSaveProgress) {
       if (parseFloat(VideoPlayer.duration) > 300) {
-        if (this._props.seriesID) {
-          UserService.addRecentlyWatched(
-            this._props.videoId,
-            'series',
-            VideoPlayer.currentTime,
-            this._props.seriesID
-          );
-          UserService.addSeriesProgress(
-            this._props.videoId,
-            this._props.seriesID,
-            this._props.seasonId,
-            this._props.seasonNumber,
-            this._props.episodeNumber,
-            VideoPlayer.currentTime < 1 ? 1 : VideoPlayer.currentTime
-          );
-        } else {
-          UserService.addRecentlyWatched(
-            this._props.videoId,
-            VIDEO_TYPES.VIDEO,
-            VideoPlayer.currentTime
-          );
-          UserService.addProgress(
-            this._props.videoId,
-            VideoPlayer.currentTime < 1 ? 1 : VideoPlayer.currentTime,
-            VideoPlayer.duration
-          );
+        // Progress position: none at 0 (playback never started), at least 1 s otherwise
+        const position = VideoPlayer.currentTime;
+        const progressPosition = position > 0 && position < 1 ? 1 : position;
 
-          // Keep the local copy in step, as the movie page prefers it over the API.
-          updateLocalProgress(this._props.videoId, VideoPlayer.currentTime);
+        if (this._props.seriesID) {
+          if (position > 0) {
+            UserService.addRecentlyWatched(
+              this._props.videoId,
+              'series',
+              progressPosition,
+              this._props.seriesID
+            );
+            UserService.addSeriesProgress(
+              this._props.videoId,
+              this._props.seriesID,
+              this._props.seasonId,
+              this._props.seasonNumber,
+              this._props.episodeNumber,
+              progressPosition
+            );
+          }
+        } else {
+          if (position > 0) {
+            UserService.addRecentlyWatched(
+              this._props.videoId,
+              VIDEO_TYPES.VIDEO,
+              progressPosition
+            );
+            UserService.addProgress(this._props.videoId, progressPosition, VideoPlayer.duration);
+
+            // Keep the local copy in step, as the movie page prefers it over the API.
+            updateLocalProgress(this._props.videoId, progressPosition);
+          }
         }
       }
     }
