@@ -111,9 +111,11 @@ class EPGService extends FetchingService {
   async fetchMoreEPGs() {
     this.loading = true;
 
+    // The next channels after the rows already loaded (not by `pointer`: loading more channels adds
+    // a whole page of rows at once, so page-based slices would load some channels' rows twice)
     const channelsEPGs = this.filteredChannelsItems.slice(
-      (this.pointer - 1) * EPG_ROWS_PER_FETCH,
-      this.pointer * EPG_ROWS_PER_FETCH
+      this.stripesFetched,
+      this.stripesFetched + EPG_ROWS_PER_FETCH
     );
 
     const channelEPG = channelsEPGs.map(async (channel) => {
@@ -149,7 +151,6 @@ class EPGService extends FetchingService {
     this.page = 1;
     this.type = type;
     this.pointer = 2;
-    this.stripesFetched = 5;
     const fetchedResult = await this.getGenresCategory(type, '', '', this.page, this.limit);
     this.page++;
 
@@ -176,6 +177,8 @@ class EPGService extends FetchingService {
 
     this.epgs = [];
     this.epgs.push(...epgResults);
+    // Rows are built for every channel of the category, so all of them are loaded
+    this.stripesFetched = this.epgs.length;
 
     this.filteredChannelsItems = this.channelsItems.filter((channel) =>
       channels.includes(channel.id)
@@ -223,8 +226,9 @@ class EPGService extends FetchingService {
   /**
    * @returns {boolean} - 'true' if we can fetch more stripes
    */
+  // Compared with the channels shown (a category's channels), not with all loaded channels
   get hasMore() {
-    return this.stripesFetched < this.channelsItems.length;
+    return this.stripesFetched < (this.filteredChannelsItems || this.channelsItems).length;
   }
 
   get hasMoreChannels() {

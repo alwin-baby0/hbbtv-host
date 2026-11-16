@@ -173,20 +173,19 @@ export default class LiveTV extends Lightning.Component {
     }
   }
 
-  $updateChannelInfo(matchingEntry, channelInfo, channelImage) {
+  $updateChannelInfo(matchingEntry, channelInfo, channelId) {
     this._props.lastId = matchingEntry.id;
-    channelImage = EPGService.filteredChannelsItems[this._EPGData._focusedIndex];
 
-    if (channelImage === undefined) {
-      this._EPGData._focusedIndex = 0;
-    }
-
-    channelImage = EPGService.filteredChannelsItems[this._EPGData._focusedIndex];
+    // The channel the program belongs to, found by its id: the focused row may have moved on since
+    // the request, or have no channel at that index. Never move the focus from here.
+    const channelImage =
+      EPGService.channelsItems?.find((channel) => String(channel.id) === String(channelId)) ||
+      EPGService.filteredChannelsItems?.[this._EPGData._focusedIndex];
 
     this._Column.props = {
       ...matchingEntry,
       channelInfo: channelInfo,
-      channelImage: EPGService.filteredChannelsItems[this._EPGData._focusedIndex],
+      channelImage,
     };
   }
 
@@ -633,50 +632,56 @@ export default class LiveTV extends Lightning.Component {
             !EPGService.loading &&
             this._Channels.Items.children.length - 1 === index
           ) {
-            const channels = await EPGService.fetchMoreChannels();
-            const channelsEPGS = channels.map((channel) =>
-              EPGService.getEPG(channel.id, channel.url)
-            );
-            const epgResults = await Promise.all(channelsEPGS);
+            // Shared with fetchMoreEPGs: the two loaders must never run at the same time, and this
+            // handler fires again on every refocus while the request is pending
+            EPGService.loading = true;
+            try {
+              const channels = await EPGService.fetchMoreChannels();
+              const channelsEPGS = channels.map((channel) =>
+                EPGService.getEPG(channel.id, channel.url)
+              );
+              const epgResults = await Promise.all(channelsEPGS);
 
-            // Same results for both lists (one request per channel), see EPGService.initialFetch
-            EPGService.epgs.push(...epgResults);
-            EPGService.epgsAll.push(...epgResults);
+              // Same results for both lists (one request per channel), see EPGService.initialFetch
+              EPGService.epgs.push(...epgResults);
+              EPGService.epgsAll.push(...epgResults);
 
-            EPGService.reCalculateEpgContainer();
+              EPGService.reCalculateEpgContainer();
 
-            EPGService.pointer++;
-            EPGService.stripesFetched = EPGService.epgs.length;
+              EPGService.stripesFetched = EPGService.epgs.length;
 
-            const channelsAll = channels
-              .map((channelInfo, index) => {
-                if (!channelInfo) {
-                  console.warn(`No channelInfo for index ${index}`);
-                  return null;
-                }
+              const channelsAll = channels
+                .map((channelInfo, index) => {
+                  if (!channelInfo) {
+                    console.warn(`No channelInfo for index ${index}`);
+                    return null;
+                  }
 
-                const matchingEpg = EPGService.epgs.find((epgInfo) => {
-                  return Number(epgInfo.channelId) === channelInfo.id;
-                });
-                const rails = constructRails(matchingEpg);
+                  const matchingEpg = EPGService.epgs.find((epgInfo) => {
+                    return Number(epgInfo.channelId) === channelInfo.id;
+                  });
+                  const rails = constructRails(matchingEpg);
 
-                this._EPGData._appendItems(rails);
-                return {
-                  type: LiveChannelRailItem,
-                  channelInfo: channelInfo,
-                  channelEPG: matchingEpg,
-                  w: 190,
-                  h: 105,
-                  channelIndex: index,
-                  props: {
-                    icon: channelInfo.icon,
-                  },
-                };
-              })
-              .filter((channel) => channel !== null);
-            this._Channels._appendItems(channelsAll);
+                  this._EPGData._appendItems(rails);
+                  return {
+                    type: LiveChannelRailItem,
+                    channelInfo: channelInfo,
+                    channelEPG: matchingEpg,
+                    w: 190,
+                    h: 105,
+                    channelIndex: index,
+                    props: {
+                      icon: channelInfo.icon,
+                    },
+                  };
+                })
+                .filter((channel) => channel !== null);
+              this._Channels._appendItems(channelsAll);
 
-            this._EPGData.setInitialOffset();
+              this._EPGData.setInitialOffset();
+            } finally {
+              EPGService.loading = false;
+            }
           }
         }
       },
