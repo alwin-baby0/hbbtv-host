@@ -138,11 +138,12 @@ class EPGService extends FetchingService {
   async fetchMoreChannels() {
     const channels = await this.getGenresCategory(this.type, '', '', this.page, this.limit);
     this.page++;
-    if (this.channelsItems.some((channelsItem) => channelsItem.id === channels[0]?.id)) return [];
+    // The next page extends the list that is shown: a category's own list inside a category
+    const shownChannels = this.filteredChannelsItems;
+    if (shownChannels.some((channelsItem) => channelsItem.id === channels[0]?.id)) return [];
 
-    this.channelsItems.push(...channels);
-    this.allChannels = this.channelsItems.map((channel) => channel.id);
-    this.filteredChannelsItems = this.channelsItems;
+    shownChannels.push(...channels);
+    this.allChannels = shownChannels.map((channel) => channel.id);
 
     return channels;
   }
@@ -180,9 +181,15 @@ class EPGService extends FetchingService {
     // Rows are built for every channel of the category, so all of them are loaded
     this.stripesFetched = this.epgs.length;
 
-    this.filteredChannelsItems = this.channelsItems.filter((channel) =>
-      channels.includes(channel.id)
-    );
+    // The category's own channels. Filtering the "ALL" list instead would drop every channel it
+    // hasn't loaded yet (it loads page by page as the user scrolls). "All" restarts the ALL list,
+    // in step with the page counter that starts again at 1.
+    if (type) {
+      this.filteredChannelsItems = fetchedResult;
+    } else {
+      this.channelsItems = fetchedResult;
+      this.filteredChannelsItems = this.channelsItems;
+    }
 
     this.reCalculateEpgContainer();
   }
