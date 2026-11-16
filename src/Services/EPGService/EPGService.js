@@ -91,33 +91,11 @@ class EPGService extends FetchingService {
 
       const epgResults = await Promise.all(channelsEPGs);
 
-      this.epgs.push(
-        ...epgResults.map((result, index) => {
-          return {
-            ...result,
-            channelIcon: this.channelsItems[index].icon,
-            channelTitle: this.channelsItems[index].title,
-            src: this.channelsItems[index].url,
-          };
-        })
-      );
-
-      const channelsEPGsAll = this.channelsItems.slice(0, EPG_ROWS_PER_FETCH).map((channel) => {
-        return this.getEPG(channel.id, channel.url);
-      });
-
-      const epgResultsAll = await Promise.all(channelsEPGsAll);
-
-      this.epgsAll.push(
-        ...epgResultsAll.map((result, index) => {
-          return {
-            ...result,
-            channelIcon: this.channelsItems[index].icon,
-            channelTitle: this.channelsItems[index].title,
-            src: this.channelsItems[index].url,
-          };
-        })
-      );
+      // One request per channel: epgsAll only feeds reCalculateEpgContainer's time range, so it gets
+      // the same results. No extra fields on the results: constructRails spreads unknown rail fields
+      // onto the row element, and a `src` there would load the stream URL as an image.
+      this.epgs.push(...epgResults);
+      this.epgsAll.push(...epgResults);
 
       this.allChannels = this.channelsItems.map((channel) => channel.id);
 
@@ -197,16 +175,7 @@ class EPGService extends FetchingService {
     const epgResults = await Promise.all(channelEPG);
 
     this.epgs = [];
-    this.epgs.push(
-      ...epgResults.map((result, index) => {
-        return {
-          ...result,
-          channelIcon: this.channelsItems[index].icon,
-          channelTitle: this.channelsItems[index].title,
-          src: this.channelsItems[index].url,
-        };
-      })
-    );
+    this.epgs.push(...epgResults);
 
     this.filteredChannelsItems = this.channelsItems.filter((channel) =>
       channels.includes(channel.id)

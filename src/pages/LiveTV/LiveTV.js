@@ -639,32 +639,9 @@ export default class LiveTV extends Lightning.Component {
             );
             const epgResults = await Promise.all(channelsEPGS);
 
-            EPGService.epgs.push(
-              ...epgResults.map((result, index) => {
-                return {
-                  ...result,
-                  channelIcon: EPGService.channelsItems[index].icon,
-                  channelTitle: EPGService.channelsItems[index].title,
-                  src: EPGService.channelsItems[index].url,
-                };
-              })
-            );
-
-            const channelsEPGSAll = channels.map((channel) =>
-              EPGService.getEPG(channel.id, channel.url)
-            );
-            const epgResultsAll = await Promise.all(channelsEPGSAll);
-
-            EPGService.epgsAll.push(
-              ...epgResultsAll.map((result, index) => {
-                return {
-                  ...result,
-                  channelIcon: EPGService.channelsItems[index].icon,
-                  channelTitle: EPGService.channelsItems[index].title,
-                  src: EPGService.channelsItems[index].url,
-                };
-              })
-            );
+            // Same results for both lists (one request per channel), see EPGService.initialFetch
+            EPGService.epgs.push(...epgResults);
+            EPGService.epgsAll.push(...epgResults);
 
             EPGService.reCalculateEpgContainer();
 
