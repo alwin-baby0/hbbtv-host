@@ -70,7 +70,7 @@ export default ({ mode }) => {
         keep_classnames: true,
         keep_fnames: true,
       },
-      sourcemap: platform !== 'web',
+      sourcemap: false,
       rollupOptions: {
         output: {
           manualChunks: {
