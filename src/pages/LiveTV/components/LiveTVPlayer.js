@@ -60,8 +60,16 @@ export default class LiveTVPlayer extends Lightning.Component {
     const channelName = previousChannel?.channelId
       ? previousChannel.channelId
       : previousChannel?.id;
+    // Nothing to play (e.g. the call from _active without a channel): don't let it replace a pending
+    // request for a real channel, or that answer would be dropped as stale (no autoplay on arrival)
+    if (!previousChannel?.src) return;
+
+    // Only the latest request may switch the stream and update the info: while the focus moves on,
+    const requestId = (this._channelRequestId = (this._channelRequestId || 0) + 1);
     EPGService.getSingleEPGChannel(channelName)
       .then((singleChannel) => {
+        if (requestId !== this._channelRequestId) return;
+
         // Get the current time
         const currentTime = new Date();
         const matchingEntry = singleChannel?.items.find((entry) => {
@@ -78,7 +86,7 @@ export default class LiveTVPlayer extends Lightning.Component {
           if (src) {
             // Don't restart the stream if this channel is already playing
             if (!this._isPlayingTheSameChannel(src)) this._updateChannel(src);
-            this.fireAncestors('$updateChannelInfo', matchingEntry, singleChannel);
+            this.fireAncestors('$updateChannelInfo', matchingEntry, singleChannel, channelName);
           }
         }
       })

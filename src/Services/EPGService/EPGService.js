@@ -91,33 +91,11 @@ class EPGService extends FetchingService {
 
       const epgResults = await Promise.all(channelsEPGs);
 
-      this.epgs.push(
-        ...epgResults.map((result, index) => {
-          return {
-            ...result,
-            channelIcon: this.channelsItems[index].icon,
-            channelTitle: this.channelsItems[index].title,
-            src: this.channelsItems[index].url,
-          };
-        })
-      );
-
-      const channelsEPGsAll = this.channelsItems.slice(0, EPG_ROWS_PER_FETCH).map((channel) => {
-        return this.getEPG(channel.id, channel.url);
-      });
-
-      const epgResultsAll = await Promise.all(channelsEPGsAll);
-
-      this.epgsAll.push(
-        ...epgResultsAll.map((result, index) => {
-          return {
-            ...result,
-            channelIcon: this.channelsItems[index].icon,
-            channelTitle: this.channelsItems[index].title,
-            src: this.channelsItems[index].url,
-          };
-        })
-      );
+      // One request per channel: epgsAll only feeds reCalculateEpgContainer's time range, so it gets
+      // the same results. No extra fields on the results: constructRails spreads unknown rail fields
+      // onto the row element, and a `src` there would load the stream URL as an image.
+      this.epgs.push(...epgResults);
+      this.epgsAll.push(...epgResults);
 
       this.allChannels = this.channelsItems.map((channel) => channel.id);
 
@@ -133,9 +111,11 @@ class EPGService extends FetchingService {
   async fetchMoreEPGs() {
     this.loading = true;
 
+    // The next channels after the rows already loaded (not by `pointer`: loading more channels adds
+    // a whole page of rows at once, so page-based slices would load some channels' rows twice)
     const channelsEPGs = this.filteredChannelsItems.slice(
-      (this.pointer - 1) * EPG_ROWS_PER_FETCH,
-      this.pointer * EPG_ROWS_PER_FETCH
+      this.stripesFetched,
+      this.stripesFetched + EPG_ROWS_PER_FETCH
     );
 
     const channelEPG = channelsEPGs.map(async (channel) => {
@@ -158,11 +138,12 @@ class EPGService extends FetchingService {
   async fetchMoreChannels() {
     const channels = await this.getGenresCategory(this.type, '', '', this.page, this.limit);
     this.page++;
-    if (this.channelsItems.some((channelsItem) => channelsItem.id === channels[0]?.id)) return [];
+    // The next page extends the list that is shown: a category's own list inside a category
+    const shownChannels = this.filteredChannelsItems;
+    if (shownChannels.some((channelsItem) => channelsItem.id === channels[0]?.id)) return [];
 
-    this.channelsItems.push(...channels);
-    this.allChannels = this.channelsItems.map((channel) => channel.id);
-    this.filteredChannelsItems = this.channelsItems;
+    shownChannels.push(...channels);
+    this.allChannels = shownChannels.map((channel) => channel.id);
 
     return channels;
   }
@@ -171,7 +152,6 @@ class EPGService extends FetchingService {
     this.page = 1;
     this.type = type;
     this.pointer = 2;
-    this.stripesFetched = 5;
     const fetchedResult = await this.getGenresCategory(type, '', '', this.page, this.limit);
     this.page++;
 
@@ -197,20 +177,19 @@ class EPGService extends FetchingService {
     const epgResults = await Promise.all(channelEPG);
 
     this.epgs = [];
-    this.epgs.push(
-      ...epgResults.map((result, index) => {
-        return {
-          ...result,
-          channelIcon: this.channelsItems[index].icon,
-          channelTitle: this.channelsItems[index].title,
-          src: this.channelsItems[index].url,
-        };
-      })
-    );
+    this.epgs.push(...epgResults);
+    // Rows are built for every channel of the category, so all of them are loaded
+    this.stripesFetched = this.epgs.length;
 
-    this.filteredChannelsItems = this.channelsItems.filter((channel) =>
-      channels.includes(channel.id)
-    );
+    // The category's own channels. Filtering the "ALL" list instead would drop every channel it
+    // hasn't loaded yet (it loads page by page as the user scrolls). "All" restarts the ALL list,
+    // in step with the page counter that starts again at 1.
+    if (type) {
+      this.filteredChannelsItems = fetchedResult;
+    } else {
+      this.channelsItems = fetchedResult;
+      this.filteredChannelsItems = this.channelsItems;
+    }
 
     this.reCalculateEpgContainer();
   }
@@ -254,8 +233,9 @@ class EPGService extends FetchingService {
   /**
    * @returns {boolean} - 'true' if we can fetch more stripes
    */
+  // Compared with the channels shown (a category's channels), not with all loaded channels
   get hasMore() {
-    return this.stripesFetched < this.channelsItems.length;
+    return this.stripesFetched < (this.filteredChannelsItems || this.channelsItems).length;
   }
 
   get hasMoreChannels() {

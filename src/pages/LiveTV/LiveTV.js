@@ -173,20 +173,23 @@ export default class LiveTV extends Lightning.Component {
     }
   }
 
-  $updateChannelInfo(matchingEntry, channelInfo, channelImage) {
+  $updateChannelInfo(matchingEntry, channelInfo, channelId) {
     this._props.lastId = matchingEntry.id;
-    channelImage = EPGService.filteredChannelsItems[this._EPGData._focusedIndex];
 
-    if (channelImage === undefined) {
-      this._EPGData._focusedIndex = 0;
-    }
-
-    channelImage = EPGService.filteredChannelsItems[this._EPGData._focusedIndex];
+    // Find the program's channel by its id, not by the focused row: the focus may have moved on
+    // since the request, or that row may have no channel at its index
+    const isProgramChannel = (channel) => String(channel.id) === String(channelId);
+    const channelImage =
+      // The shown list first: a category's channels need not be loaded in the "ALL" list
+      EPGService.filteredChannelsItems?.find(isProgramChannel) ||
+      EPGService.channelsItems?.find(isProgramChannel) ||
+      // Last resort: the channel of the focused row
+      EPGService.filteredChannelsItems?.[this._EPGData._focusedIndex];
 
     this._Column.props = {
       ...matchingEntry,
       channelInfo: channelInfo,
-      channelImage: EPGService.filteredChannelsItems[this._EPGData._focusedIndex],
+      channelImage,
     };
   }
 
@@ -633,73 +636,56 @@ export default class LiveTV extends Lightning.Component {
             !EPGService.loading &&
             this._Channels.Items.children.length - 1 === index
           ) {
-            const channels = await EPGService.fetchMoreChannels();
-            const channelsEPGS = channels.map((channel) =>
-              EPGService.getEPG(channel.id, channel.url)
-            );
-            const epgResults = await Promise.all(channelsEPGS);
+            // Shared with fetchMoreEPGs: the two loaders must never run at the same time, and this
+            // handler fires again on every refocus while the request is pending
+            EPGService.loading = true;
+            try {
+              const channels = await EPGService.fetchMoreChannels();
+              const channelsEPGS = channels.map((channel) =>
+                EPGService.getEPG(channel.id, channel.url)
+              );
+              const epgResults = await Promise.all(channelsEPGS);
 
-            EPGService.epgs.push(
-              ...epgResults.map((result, index) => {
-                return {
-                  ...result,
-                  channelIcon: EPGService.channelsItems[index].icon,
-                  channelTitle: EPGService.channelsItems[index].title,
-                  src: EPGService.channelsItems[index].url,
-                };
-              })
-            );
+              // Same results for both lists (one request per channel), see EPGService.initialFetch
+              EPGService.epgs.push(...epgResults);
+              EPGService.epgsAll.push(...epgResults);
 
-            const channelsEPGSAll = channels.map((channel) =>
-              EPGService.getEPG(channel.id, channel.url)
-            );
-            const epgResultsAll = await Promise.all(channelsEPGSAll);
+              EPGService.reCalculateEpgContainer();
 
-            EPGService.epgsAll.push(
-              ...epgResultsAll.map((result, index) => {
-                return {
-                  ...result,
-                  channelIcon: EPGService.channelsItems[index].icon,
-                  channelTitle: EPGService.channelsItems[index].title,
-                  src: EPGService.channelsItems[index].url,
-                };
-              })
-            );
+              EPGService.stripesFetched = EPGService.epgs.length;
 
-            EPGService.reCalculateEpgContainer();
+              const channelsAll = channels
+                .map((channelInfo, index) => {
+                  if (!channelInfo) {
+                    console.warn(`No channelInfo for index ${index}`);
+                    return null;
+                  }
 
-            EPGService.pointer++;
-            EPGService.stripesFetched = EPGService.epgs.length;
+                  const matchingEpg = EPGService.epgs.find((epgInfo) => {
+                    return Number(epgInfo.channelId) === channelInfo.id;
+                  });
+                  const rails = constructRails(matchingEpg);
 
-            const channelsAll = channels
-              .map((channelInfo, index) => {
-                if (!channelInfo) {
-                  console.warn(`No channelInfo for index ${index}`);
-                  return null;
-                }
+                  this._EPGData._appendItems(rails);
+                  return {
+                    type: LiveChannelRailItem,
+                    channelInfo: channelInfo,
+                    channelEPG: matchingEpg,
+                    w: 190,
+                    h: 105,
+                    channelIndex: index,
+                    props: {
+                      icon: channelInfo.icon,
+                    },
+                  };
+                })
+                .filter((channel) => channel !== null);
+              this._Channels._appendItems(channelsAll);
 
-                const matchingEpg = EPGService.epgs.find((epgInfo) => {
-                  return Number(epgInfo.channelId) === channelInfo.id;
-                });
-                const rails = constructRails(matchingEpg);
-
-                this._EPGData._appendItems(rails);
-                return {
-                  type: LiveChannelRailItem,
-                  channelInfo: channelInfo,
-                  channelEPG: matchingEpg,
-                  w: 190,
-                  h: 105,
-                  channelIndex: index,
-                  props: {
-                    icon: channelInfo.icon,
-                  },
-                };
-              })
-              .filter((channel) => channel !== null);
-            this._Channels._appendItems(channelsAll);
-
-            this._EPGData.setInitialOffset();
+              this._EPGData.setInitialOffset();
+            } finally {
+              EPGService.loading = false;
+            }
           }
         }
       },
