@@ -542,14 +542,16 @@ export default class Player extends Lightning.Component {
       let podStart = convertCueTimeToSeconds(slot?.ads?.[0]?.cue?.from)
       let podEnd = convertCueTimeToSeconds(slot?.ads?.[slot?.ads?.length - 1]?.cue?.to)
       const podDuration = podEnd - podStart
-      if (index > 0 && index < this._props?.ads?.slots?.length - 1) {
-        podStart += cumilativeAdDuration
-        podEnd += cumilativeAdDuration
-        for (const ad of slot.ads ?? []) {
-          ad.cue.from = formatTimeHMS(convertCueTimeToSeconds(ad.cue.from) + cumilativeAdDuration)
-          ad.cue.to = formatTimeHMS(convertCueTimeToSeconds(ad.cue.to) + cumilativeAdDuration)
-        }
-      }
+      // Commented out because of the new ad cue time format: cue times no longer need
+      // the durations of the earlier ad pods added to them.
+      // if (index > 0 && index < this._props?.ads?.slots?.length - 1) {
+      //   podStart += cumilativeAdDuration
+      //   podEnd += cumilativeAdDuration
+      //   for (const ad of slot.ads ?? []) {
+      //     ad.cue.from = formatTimeHMS(convertCueTimeToSeconds(ad.cue.from) + cumilativeAdDuration)
+      //     ad.cue.to = formatTimeHMS(convertCueTimeToSeconds(ad.cue.to) + cumilativeAdDuration)
+      //   }
+      // }
       cumilativeAdDuration += podDuration
       const parsedPodData = { ...slot, podStart, podEnd, podDuration }
       parsedSlots.push(parsedPodData)
