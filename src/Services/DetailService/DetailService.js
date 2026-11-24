@@ -94,6 +94,20 @@ class DetailService extends FetchingService {
 
     try {
       const seasons = await Promise.all(seasonsPromises);
+
+      // The series' first episode is the first episode of the first season (in the order of the
+      // season tabs) that has episodes, not the API's first_episode.
+      const firstSeason = seasons.find((season) => season?.items?.length);
+      const firstEpisode = firstSeason?.items[0];
+      if (galleryItem && firstEpisode) {
+        galleryItem.firstEpisodeId = firstEpisode.id;
+        galleryItem.firstEpisodeUrl = firstEpisode.epFromSeasonUrl;
+        galleryItem.firstEpisodeTitle = firstEpisode.title;
+        galleryItem.firstEpisodeSeasonId = firstEpisode.seasonId ?? firstSeason.seasonId;
+        galleryItem.firstEpisodeSeasonNumber = firstEpisode.seasonNumber;
+        galleryItem.firstEpisodeEpisodeNumber = firstEpisode.episodeNumber;
+      }
+
       return {
         galleryItem,
         seasons,
