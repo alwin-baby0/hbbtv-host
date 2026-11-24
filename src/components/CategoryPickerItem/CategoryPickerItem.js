@@ -105,7 +105,7 @@ export default class CategoryPickerItem extends FocusableItem {
             ? title.toUpperCase()
             : data.localised
               ? data.localised.toUpperCase()
-              : data.value?.toUpperCase(),
+              : data.value?.toUpperCase() ?? ' ',
         },
       },
     });
