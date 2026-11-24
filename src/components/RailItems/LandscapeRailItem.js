@@ -166,13 +166,23 @@ export default class LandscapeRailItem extends FocusableItem {
     if (window.Didomi && window.didomiVisible) {
       return true;
     }
-    const { callback } = this._props;
-    callback();
+    this._play();
   }
 
   _handleClick() {
-    const { callback } = this._props;
-    callback();
+    this._play();
+  }
+
+  // Shows the app's request loader while the episode loads (the callback returns its request).
+  // Presses while it's loading are ignored, so the episode isn't requested twice.
+  _play() {
+    if (this._isLoading) return;
+    this._isLoading = true;
+    this.fireAncestors('$setRequestLoaderVisibility', true);
+    Promise.resolve(this._props.callback()).finally(() => {
+      this._isLoading = false;
+      this.fireAncestors('$setRequestLoaderVisibility', false);
+    });
   }
 
   _handleHover() {

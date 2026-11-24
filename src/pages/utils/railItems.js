@@ -229,9 +229,10 @@ const constructEpisodeRailItems = (railItems, railItemsOptions) => {
       year: railItem.year,
       imageSrc: railItem?.getThumbnailImage?.(IMAGE_SIZES.M).src,
       index,
+      // Returns the request, so the card can show a loader until it's done
       callback: () => {
         const hash = Router.getActiveHash()
-        DetailService.getAdCues(railItem.id, railItem.seriesId, railItem.videoUrl).then(
+        return DetailService.getAdCues(railItem.id, railItem.seriesId, railItem.videoUrl).then(
           ({ data: result }) => {
             if (hash === Router.getActiveHash()) {
               Router.navigate(ROUTES.PLAYER, {
