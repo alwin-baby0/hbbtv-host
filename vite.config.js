@@ -62,14 +62,7 @@ export default ({ mode }) => {
       outDir,
       target: 'es2015',
       emptyOutDir: true,
-      // terser also minifies the legacy chunks that TVs run (plugin-legacy forces terser for them)
-      minify: 'terser',
-      terserOptions: {
-        compress: { drop_console: true },
-        // Containers compare type.name strings ('HorizontalContainer', 'VerticalContainer', ...)
-        keep_classnames: true,
-        keep_fnames: true,
-      },
+      minify: false,
       sourcemap: false,
       rollupOptions: {
         output: {
@@ -79,6 +72,9 @@ export default ({ mode }) => {
           },
         },
       },
+    },
+    esbuild: {
+      drop: platform === 'web' ? ['console'] : [],
     },
     define: {
       'process.env': JSON.stringify(appEnv),
