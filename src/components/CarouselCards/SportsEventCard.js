@@ -27,7 +27,7 @@ export const eventDateTime = ({ date, time }) =>
  *
  * No Image component, no `rtt` and no flex layout: wedotv sizes the badge with flex; here the badge
  * gets its width once its text has rendered. The card's background is the placeholder while the
- * image loads or if it fails. The text uses the default font (wedotv uses Montserrat).
+ * image loads or if it fails. Fonts as wedotv's: Montserrat SemiBold (badge), Bold (title).
  */
 export default class SportsEventCard extends FocusCard {
   get cardRadius() {
@@ -51,7 +51,7 @@ export default class SportsEventCard extends FocusCard {
         DateTime: {
           x: BADGE_PADDING,
           y: (BADGE_HEIGHT - 16) / 2,
-          text: { text: '', fontStyle: '600', fontSize: 16, lineHeight: 16 },
+          text: { text: '', fontFace: 'Montserrat-SemiBold', fontSize: 16, lineHeight: 16 },
         },
       },
       Title: {
@@ -59,7 +59,7 @@ export default class SportsEventCard extends FocusCard {
         y: TITLE_Y,
         text: {
           text: '',
-          fontStyle: 'bold',
+          fontFace: 'Montserrat-Bold',
           fontSize: 20,
           lineHeight: 24,
           wordWrapWidth: TITLE_WIDTH,

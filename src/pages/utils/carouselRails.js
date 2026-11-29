@@ -2,6 +2,7 @@ import { CarouselRail } from '../../components/Carousel';
 import PosterCard from '../../components/CarouselCards/PosterCard';
 import ContinueWatchingCard from '../../components/CarouselCards/ContinueWatchingCard';
 import ViewMoreCard from '../../components/CarouselCards/ViewMoreCard';
+import SportsEventCard from '../../components/CarouselCards/SportsEventCard';
 import { toCardConfig } from './railItems';
 import { CARD_TYPES, CARD_SIZES, IMAGE_SIZES, RAIL_TYPES } from '../../constants/globalConstants';
 
@@ -30,6 +31,7 @@ const withWedotvFocus = (Card) =>
 const WedotvPosterCard = withWedotvFocus(PosterCard);
 const WedotvContinueWatchingCard = withWedotvFocus(ContinueWatchingCard);
 const WedotvViewMoreCard = withWedotvFocus(ViewMoreCard);
+const WedotvSportsEventCard = withWedotvFocus(SportsEventCard);
 
 /**
  * Size of a card's element: its image. A row's slot (cardWidth × cardHeight) is wedotv's card size,
@@ -72,6 +74,18 @@ const continueWatchingRowCard = (item) => {
   };
 };
 
+// Live Calendar ('sport_live'): wedotv's sports event card size (350 × 315), image as its
+// sportsLiveCard picks it; the badge shows the model's dateWithTime ("date: time" or the date)
+const sportsEventRowCard = (item) => {
+  const { width: w, height: h } = CARD_SIZES.SPORTS;
+  return {
+    type: WedotvSportsEventCard,
+    w,
+    h,
+    item: { image: item.getLandscapePoster().src, title: item.title, date: item.dateWithTime },
+  };
+};
+
 /**
  * Our card for one item of a carousel row, per rail type: (item, index, rail) => { type, w, h, item },
  * where `item` is what the card reads (image, ...). Called each time a card shows another item.
@@ -82,6 +96,9 @@ const CAROUSEL_CARDS = {
   [RAIL_TYPES.SERIES]: posterRowCard,
   [RAIL_TYPES.CHANNEL]: posterRowCard,
   [RAIL_TYPES.CONTINUE_WATCHING]: continueWatchingRowCard,
+  // Sports page: 'sport' rows (poster or landscape) and the Live Calendar
+  [RAIL_TYPES.SPORT]: posterRowCard,
+  [RAIL_TYPES.SPORT_LIVE]: sportsEventRowCard,
 };
 
 // Rail types shown with the carousel; every other rail stays a HorizontalContainer
