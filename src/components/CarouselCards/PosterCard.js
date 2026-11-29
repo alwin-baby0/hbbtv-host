@@ -8,7 +8,7 @@ const PLACEHOLDER_COLOR = 0xff2a2a35;
  * wedotv's poster card (PosterRailItem): only the image, filling the card. wedotv doesn't show the
  * title on this card, so neither does this one.
  *
- * Portrait or landscape comes from the size the card is created with (see cardSizes.js), so one
+ * Portrait or landscape comes from the size the card is created with (see carouselRails.js), so one
  * component covers both. Reads `item.image`.
  *
  * The image is set directly on a plain element (no Image component) and scaled to the card's size,
