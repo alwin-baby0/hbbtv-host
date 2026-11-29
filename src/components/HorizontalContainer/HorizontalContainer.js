@@ -1,5 +1,6 @@
 import Lightning from '@lightningjs/sdk/src/Lightning';
 import { clamp } from '../../utils/index';
+import { getClosestElementIndex } from '../../utils/focus';
 import { CARD_SIZES, CARD_TYPES, RAIL_TYPES } from '../../constants/globalConstants';
 
 // EPG grid scale (500px per hour), where the now line is placed, and the margin within which it
@@ -46,6 +47,39 @@ export default class HorizontalContainer extends Lightning.Component {
 
   set _focusedIndex(val) {
     this._focusedIndex = val;
+  }
+
+  // Rail interface: what VerticalContainer uses, so a row can be this or a carousel rail.
+
+  get focusIndex() {
+    return this._focusedIndex;
+  }
+
+  focusOn(index) {
+    this._setFocusedIndex(index);
+  }
+
+  /** The data item of the focused card */
+  get focusedItem() {
+    return this._props.items[this._focusedIndex];
+  }
+
+  /** The focused card element */
+  get focusedCard() {
+    return this.Items.children[this._focusedIndex];
+  }
+
+  get isBanner() {
+    return this._props.cardType === CARD_TYPES.BANNER;
+  }
+
+  /**
+   * Focuses the card nearest to a card of another row (moving up or down keeps the position).
+   * @param {Lightning.Element} card the focused card of the row focus comes from
+   * @param {Function} findClosest (container, card) => index; EPG passes its own
+   */
+  focusNearestTo(card, findClosest = getClosestElementIndex) {
+    this._setFocusedIndex(findClosest(this, card));
   }
 
   $horizontalPosterIndexChange(val) {
