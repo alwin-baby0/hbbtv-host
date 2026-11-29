@@ -3,6 +3,7 @@ import PosterCard from '../../components/CarouselCards/PosterCard';
 import ContinueWatchingCard from '../../components/CarouselCards/ContinueWatchingCard';
 import ViewMoreCard from '../../components/CarouselCards/ViewMoreCard';
 import SportsEventCard from '../../components/CarouselCards/SportsEventCard';
+import EpisodeCard from '../../components/CarouselCards/EpisodeCard';
 import { toCardConfig } from './railItems';
 import { CARD_TYPES, CARD_SIZES, IMAGE_SIZES, RAIL_TYPES } from '../../constants/globalConstants';
 
@@ -32,6 +33,7 @@ const WedotvPosterCard = withWedotvFocus(PosterCard);
 const WedotvContinueWatchingCard = withWedotvFocus(ContinueWatchingCard);
 const WedotvViewMoreCard = withWedotvFocus(ViewMoreCard);
 const WedotvSportsEventCard = withWedotvFocus(SportsEventCard);
+const WedotvEpisodeCard = withWedotvFocus(EpisodeCard);
 
 /**
  * Size of a card's element: its image. A row's slot (cardWidth × cardHeight) is wedotv's card size,
@@ -86,6 +88,23 @@ const sportsEventRowCard = (item) => {
   };
 };
 
+// Episode rows on a series page: wedotv's episode card (425 wide, 350 high, growing to 455 while
+// focused to show the summary; the row's slot is the 455). Title, image and texts as its episodeCard.
+const episodeRowCard = (item) => ({
+  type: WedotvEpisodeCard,
+  w: CARD_SIZES.LANDSCAPE.width,
+  h: CARD_SIZES.LANDSCAPE.container_height,
+  item: {
+    image: item.getThumbnailImage?.(IMAGE_SIZES.M).src,
+    title: item.title,
+    season: item.seasonNumber,
+    episode: item.episodeNumber,
+    summary: item.summary,
+    duration: item.durationString,
+    year: item.year,
+  },
+});
+
 /**
  * Our card for one item of a carousel row, per rail type: (item, index, rail) => { type, w, h, item },
  * where `item` is what the card reads (image, ...). Called each time a card shows another item.
@@ -99,6 +118,8 @@ const CAROUSEL_CARDS = {
   // Sports page: 'sport' rows (poster or landscape) and the Live Calendar
   [RAIL_TYPES.SPORT]: posterRowCard,
   [RAIL_TYPES.SPORT_LIVE]: sportsEventRowCard,
+  // A season's episodes on the series page; never wrap, load the season's next pages
+  [RAIL_TYPES.EPISODE]: episodeRowCard,
 };
 
 // Rail types shown with the carousel; every other rail stays a HorizontalContainer
@@ -109,7 +130,7 @@ const CAROUSEL_CARD_SIZES = {};
 
 // Rail types whose rows load more items from their page while scrolling, and how many items before
 // the last loaded one the request goes out (the next page is there before focus reaches the end)
-const LOAD_MORE_RAIL_TYPES = [];
+const LOAD_MORE_RAIL_TYPES = [RAIL_TYPES.EPISODE];
 const LOAD_MORE_THRESHOLD = 7;
 
 // Same look as HorizontalContainer's rails: title position and font, cards 10px in
@@ -136,12 +157,13 @@ const RAIL_SCREEN_LEFT = 120;
 
 /**
  * Whether a rail is shown with the carousel. Rails chunked into a grid (itemsPerRow, e.g. Continue
- * Watching and Favorites on My Account) stay HorizontalContainers.
+ * Watching and Favorites on My Account) stay HorizontalContainers. Episode rows are never a grid:
+ * parseSeasonData sets itemsPerRow to the API's page length, which a page never exceeds.
  */
 export const useCarousel = (rail) =>
   CAROUSEL_ENABLED &&
   CAROUSEL_RAIL_TYPES.includes(rail.railType) &&
-  !rail.itemsPerRow &&
+  (!rail.itemsPerRow || rail.railType === RAIL_TYPES.EPISODE) &&
   rail.items?.length > 0;
 
 /**

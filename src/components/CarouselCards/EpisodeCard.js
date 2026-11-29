@@ -12,7 +12,6 @@ const BELOW_TITLE_Y = TITLE_Y + 60;
 const BACKGROUND_COLOR = 0xff1d1e2e;
 const SUMMARY_COLOR = 0xffcccccf;
 const META_COLOR = 0xff868687;
-const GROW = { duration: 0.2 };
 
 const pad = (number) => String(number).padStart(2, '0');
 
@@ -20,9 +19,12 @@ const pad = (number) => String(number).padStart(2, '0');
 export const episodeTitle = ({ title = '', season, episode }) =>
   season && episode ? `S${pad(season)} E${pad(episode)} - ${title}` : title;
 
-/** "42 min | 2013", or whichever part exists. */
-export const episodeMeta = ({ runtime, year }) =>
-  [runtime ? `${runtime} min` : '', year || ''].filter(Boolean).join(' | ');
+/**
+ * "42 min | 2013", or whichever part exists. `duration` is a ready-made string (wedotv's
+ * `durationString`); `runtime` (minutes) is used when there is none.
+ */
+export const episodeMeta = ({ duration, runtime, year }) =>
+  [duration || (runtime ? `${runtime} min` : ''), year || ''].filter(Boolean).join(' | ');
 
 /**
  * wedotv's episode card (LandscapeRailItem): image at the top, then the title (up to 2 lines) and
@@ -30,11 +32,11 @@ export const episodeMeta = ({ runtime, year }) =>
  * the summary (up to 4 lines) between the two. wedotv grows only the focus border, so its text runs
  * below the card's background; here the background grows too.
  *
- * Reads `item.image`, `title`, `season`, `episode`, `runtime`, `year` and `summary`.
+ * Reads `item.image`, `title`, `season`, `episode`, `duration` or `runtime`, `year` and `summary`.
  *
  * No Image component, no `rtt` and no flex layout (fixed text positions). The image has the
  * rounded-corner shader itself (top corners) and is scaled to its area. The card's background is the placeholder while it loads or if it fails.
- * The text uses the default font (wedotv uses Montserrat).
+ * Fonts as wedotv's: Montserrat Bold (title), Regular (summary, duration and year).
  */
 export default class EpisodeCard extends FocusCard {
   _focusHeight = FOCUS_HEIGHT;
@@ -52,7 +54,7 @@ export default class EpisodeCard extends FocusCard {
         y: TITLE_Y,
         text: {
           text: '',
-          fontStyle: 'bold',
+          fontFace: 'Montserrat-Bold',
           fontSize: 24,
           lineHeight: 25,
           maxLines: 2,
@@ -66,6 +68,7 @@ export default class EpisodeCard extends FocusCard {
         visible: false,
         text: {
           text: '',
+          fontFace: 'Montserrat-Regular',
           fontSize: 18,
           lineHeight: 25,
           maxLines: 4,
@@ -76,7 +79,14 @@ export default class EpisodeCard extends FocusCard {
       Meta: {
         x: TEXT_X,
         y: BELOW_TITLE_Y,
-        text: { text: '', fontSize: 18, lineHeight: 25, maxLines: 1, textColor: META_COLOR },
+        text: {
+          text: '',
+          fontFace: 'Montserrat-Regular',
+          fontSize: 18,
+          lineHeight: 25,
+          maxLines: 1,
+          textColor: META_COLOR,
+        },
       },
     };
   }
@@ -138,19 +148,19 @@ export default class EpisodeCard extends FocusCard {
       this._isFocused && this._item?.summary && summary.texture?.source?.w
         ? summary.renderHeight
         : 0;
-    this.tag('Meta').setSmooth('y', BELOW_TITLE_Y + below, GROW);
+    this.tag('Meta').y = BELOW_TITLE_Y + below;
   }
 
   _focus() {
     super._focus();
-    this.tag('Background').setSmooth('h', this.focusHeight, GROW);
+    this.tag('Background').h = this.focusHeight;
     this.tag('Summary').visible = true;
     this._placeMeta();
   }
 
   _unfocus() {
     super._unfocus();
-    this.tag('Background').setSmooth('h', this.h, GROW);
+    this.tag('Background').h = this.h;
     this.tag('Summary').visible = false;
     this._placeMeta();
   }

@@ -385,9 +385,19 @@ export default class VerticalContainer extends Lightning.Component {
 
   // Enter or click on a card of a carousel rail: does what the old card did (its callback, see
   // constructCarouselRail), except while the consent dialog is open, like the old cards
+  // A callback that returns a request (episode cards: the ad cues before the player) shows the app's
+  // request loader until it's done, and further presses are ignored meanwhile, like LandscapeRailItem.
   $railItemSelected(rail, item, index) {
     if (window.Didomi && window.didomiVisible) return;
-    rail.meta?.select?.(item, index);
+    if (this._railItemLoading) return;
+    const result = rail.meta?.select?.(item, index);
+    if (typeof result?.then !== 'function') return;
+    this._railItemLoading = true;
+    this.fireAncestors('$setRequestLoaderVisibility', true);
+    Promise.resolve(result).finally(() => {
+      this._railItemLoading = false;
+      this.fireAncestors('$setRequestLoaderVisibility', false);
+    });
   }
 
   /**

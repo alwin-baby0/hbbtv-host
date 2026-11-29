@@ -27,4 +27,8 @@ describe('episodeMeta', () => {
     expect(episodeMeta({ year: 2013 })).toBe('2013');
     expect(episodeMeta({})).toBe('');
   });
+
+  it("prefers wedotv's ready-made duration string", () => {
+    expect(episodeMeta({ duration: '1h 2min', runtime: 62, year: 2013 })).toBe('1h 2min | 2013');
+  });
 });
