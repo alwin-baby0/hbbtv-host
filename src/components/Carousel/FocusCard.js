@@ -28,6 +28,8 @@ export default class FocusCard extends Lightning.Component {
   _unfocusedAlpha = DEFAULT_UNFOCUSED_ALPHA;
   _isFocused = false;
   _focusHeight = null;
+  // Colour of the focus border; an app sets its own in a subclass (e.g. wedotv's red)
+  _borderColor = 0xffffffff;
 
   get cardRadius() {
     return 6;
@@ -56,7 +58,7 @@ export default class FocusCard extends Lightning.Component {
       this.focusHeight + BORDER,
       this.cardRadius + BORDER / 2,
       BORDER,
-      0xffffffff,
+      this._borderColor,
       false
     );
   }

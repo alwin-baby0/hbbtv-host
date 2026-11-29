@@ -1,6 +1,7 @@
 import { Lightning, Utils } from '@lightningjs/sdk';
 import { FocusCard } from '../Carousel/index.js';
-import { IMG_PATH } from '../../constants/globalConstants';
+import { IMG_PATH, TRANSLATIONS } from '../../constants/globalConstants';
+import { t } from '../../utils';
 
 // Layout from wedotv's ViewMoreRailItem: an 80×80 icon above "View more" (24px), centred
 const RADIUS = 6;
@@ -36,7 +37,12 @@ export default class ViewMoreCard extends FocusCard {
       // Centred on the card by its anchor (mountX 0.5), so its width needn't be known
       Label: {
         mountX: 0.5,
-        text: { text: 'View more', fontSize: TEXT_SIZE, lineHeight: LINE_HEIGHT, maxLines: 1 },
+        text: {
+          text: t(TRANSLATIONS.VIEW_MORE),
+          fontSize: TEXT_SIZE,
+          lineHeight: LINE_HEIGHT,
+          maxLines: 1,
+        },
       },
     };
   }

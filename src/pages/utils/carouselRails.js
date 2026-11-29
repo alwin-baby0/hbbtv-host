@@ -1,6 +1,9 @@
 import { CarouselRail } from '../../components/Carousel';
+import PosterCard from '../../components/CarouselCards/PosterCard';
+import ContinueWatchingCard from '../../components/CarouselCards/ContinueWatchingCard';
+import ViewMoreCard from '../../components/CarouselCards/ViewMoreCard';
 import { toCardConfig } from './railItems';
-import { CARD_TYPES, CARD_SIZES, RAIL_TYPES } from '../../constants/globalConstants';
+import { CARD_TYPES, CARD_SIZES, IMAGE_SIZES, RAIL_TYPES } from '../../constants/globalConstants';
 
 /**
  * Rows on the infinite carousel (src/components/Carousel) with our cards (src/components/CarouselCards),
@@ -11,14 +14,78 @@ import { CARD_TYPES, CARD_SIZES, RAIL_TYPES } from '../../constants/globalConsta
 // Off: every row is a HorizontalContainer again, whatever CAROUSEL_RAIL_TYPES says
 export const CAROUSEL_ENABLED = true;
 
-// Rail types shown with the carousel; every other rail stays a HorizontalContainer
-const CAROUSEL_RAIL_TYPES = [];
+// Off (decided 2026-11-29): no row wraps; every row stops at its first and last card, like
+// HorizontalContainer. On: full rows wrap (see `wraps` in constructCarouselRail).
+const CAROUSEL_WRAP = false;
+
+// wedotv's focus look (FocusableItem): a red border (colors.focus) and a slight zoom, no dimming
+const FOCUS_COLOR = 0xffd01c1f;
+const FOCUS_SCALE = 1.015;
+const withWedotvFocus = (Card) =>
+  class extends Card {
+    _focusScale = FOCUS_SCALE;
+    _unfocusedAlpha = 1;
+    _borderColor = FOCUS_COLOR;
+  };
+const WedotvPosterCard = withWedotvFocus(PosterCard);
+const WedotvContinueWatchingCard = withWedotvFocus(ContinueWatchingCard);
+const WedotvViewMoreCard = withWedotvFocus(ViewMoreCard);
 
 /**
- * Our card for one item of a carousel row, per rail type: (item, index, rail) => { type, item }, where
- * `item` is what the card reads (image, title, ...). Called each time a card shows another item.
+ * Size of a card's element: its image. A row's slot (cardWidth × cardHeight) is wedotv's card size,
+ * which can be taller than the image (poster cards: 390 for a 375 image; wedotv keeps room below
+ * it), so the image size is given to the card. Posters by orientation, as wedotv's posterCard.
  */
-const CAROUSEL_CARDS = {};
+const posterImageSize = (orientation) =>
+  orientation === 'landscape'
+    ? { w: CARD_SIZES.POSTER.landscape_image_width, h: CARD_SIZES.POSTER.landscape_image_height }
+    : { w: CARD_SIZES.POSTER.poster_image_width, h: CARD_SIZES.POSTER.poster_image_height };
+
+// Image as wedotv's posterCard picks it (railItems.js)
+const posterImage = (item) =>
+  item.orientation === 'landscape'
+    ? item.getLandscapePoster(IMAGE_SIZES.S).src
+    : item.getPortraitPoster(IMAGE_SIZES.S).src;
+
+const isViewMore = (item) => item.type === RAIL_TYPES.VIEW_MORE;
+
+// Movie, serie / series and channel rows: poster cards, View More last when the rail has more
+const posterRowCard = (item, index, rail) => {
+  const size = posterImageSize(rail.items[0]?.orientation);
+  if (isViewMore(item)) return { type: WedotvViewMoreCard, ...size, item };
+  return { type: WedotvPosterCard, ...size, item: { image: posterImage(item) } };
+};
+
+// Continue Watching on Home: the image fills wedotv's card (385 × 215); progress from position / duration
+const continueWatchingRowCard = (item) => {
+  const { width: w, height: h } = CARD_SIZES.CONTINUE_WATCHING;
+  if (isViewMore(item)) return { type: WedotvViewMoreCard, w, h, item };
+  return {
+    type: WedotvContinueWatchingCard,
+    w,
+    h,
+    item: {
+      image: item.getLandscapePoster(IMAGE_SIZES.S).src,
+      duration: item.duration,
+      progress: { position: item.position },
+    },
+  };
+};
+
+/**
+ * Our card for one item of a carousel row, per rail type: (item, index, rail) => { type, w, h, item },
+ * where `item` is what the card reads (image, ...). Called each time a card shows another item.
+ */
+const CAROUSEL_CARDS = {
+  [RAIL_TYPES.MOVIE]: posterRowCard,
+  [RAIL_TYPES.SERIE]: posterRowCard,
+  [RAIL_TYPES.SERIES]: posterRowCard,
+  [RAIL_TYPES.CHANNEL]: posterRowCard,
+  [RAIL_TYPES.CONTINUE_WATCHING]: continueWatchingRowCard,
+};
+
+// Rail types shown with the carousel; every other rail stays a HorizontalContainer
+const CAROUSEL_RAIL_TYPES = Object.keys(CAROUSEL_CARDS);
 
 // Rail types whose card size doesn't follow their cardType
 const CAROUSEL_CARD_SIZES = {};
@@ -119,7 +186,7 @@ export const constructCarouselRail = (rail, index, isDetailsPlaylistAsset, railW
   // Rows ending in View More must not wrap (View More would sit between the last and first item).
   // Episode rows don't wrap either: a season reads from the first to the last episode.
   const endsWithViewMore = items[items.length - 1]?.type === RAIL_TYPES.VIEW_MORE;
-  const wraps = !endsWithViewMore && railType !== RAIL_TYPES.EPISODE;
+  const wraps = CAROUSEL_WRAP && !endsWithViewMore && railType !== RAIL_TYPES.EPISODE;
 
   return {
     type: CarouselRail,
