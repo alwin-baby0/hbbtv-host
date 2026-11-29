@@ -383,6 +383,13 @@ export default class VerticalContainer extends Lightning.Component {
     this._refocus();
   }
 
+  // Enter or click on a card of a carousel rail: does what the old card did (its callback, see
+  // constructCarouselRail), except while the consent dialog is open, like the old cards
+  $railItemSelected(rail, item, index) {
+    if (window.Didomi && window.didomiVisible) return;
+    rail.meta?.select?.(item, index);
+  }
+
   /**
    * carry the focus to next container
    * @param {number} oldIndex
