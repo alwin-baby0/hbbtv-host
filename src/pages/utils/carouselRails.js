@@ -105,6 +105,21 @@ const episodeRowCard = (item) => ({
   },
 });
 
+// Playlist stripes ('playlist', wedotv's CollectionRailItem): only the image (415 × 230; wedotv's
+// title is commented out), so the poster card at that size. View More gets the View More card
+// (wedotv's playlist row shows an empty playlist card for it).
+const playlistRowCard = (item) => {
+  const w = CARD_SIZES.COLLECTION.image_width;
+  const h = CARD_SIZES.COLLECTION.image_height;
+  if (isViewMore(item)) return { type: WedotvViewMoreCard, w, h, item };
+  return {
+    type: WedotvPosterCard,
+    w,
+    h,
+    item: { image: item.getLandscapePoster?.(IMAGE_SIZES.S)?.src || '' },
+  };
+};
+
 /**
  * Our card for one item of a carousel row, per rail type: (item, index, rail) => { type, w, h, item },
  * where `item` is what the card reads (image, ...). Called each time a card shows another item.
@@ -120,13 +135,23 @@ const CAROUSEL_CARDS = {
   [RAIL_TYPES.SPORT_LIVE]: sportsEventRowCard,
   // A season's episodes on the series page; never wrap, load the season's next pages
   [RAIL_TYPES.EPISODE]: episodeRowCard,
+  // A stripe of playlists (no real data yet; tested with a made-up stripe)
+  [RAIL_TYPES.COLLECTION]: playlistRowCard,
 };
 
 // Rail types shown with the carousel; every other rail stays a HorizontalContainer
 const CAROUSEL_RAIL_TYPES = Object.keys(CAROUSEL_CARDS);
 
-// Rail types whose card size doesn't follow their cardType
-const CAROUSEL_CARD_SIZES = {};
+// Rail types whose card size doesn't follow their cardType. Playlist rows get cardType POSTER from
+// the parser, but wedotv's playlist card is 420 wide (415 image) and 255 high whatever the stripe's
+// poster_format; HorizontalContainer gets this from the cards themselves through flex.
+const CAROUSEL_CARD_SIZES = {
+  [RAIL_TYPES.COLLECTION]: {
+    cardWidth: 420,
+    cardHeight: CARD_SIZES.COLLECTION.container_height,
+    gap: 20,
+  },
+};
 
 // Rail types whose rows load more items from their page while scrolling, and how many items before
 // the last loaded one the request goes out (the next page is there before focus reaches the end)
