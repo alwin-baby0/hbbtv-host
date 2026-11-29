@@ -28,8 +28,12 @@ export default class FocusCard extends Lightning.Component {
   _unfocusedAlpha = DEFAULT_UNFOCUSED_ALPHA;
   _isFocused = false;
   _focusHeight = null;
-  // Colour of the focus border; an app sets its own in a subclass (e.g. wedotv's red)
+  // Focus border: colour, line width, and how far it reaches out of the card's edge (the rest of
+  // the line lies over the card). Default: a white line fully around the card. An app sets its own
+  // in a subclass (wedotv: a red 5px line, 1px out and 4px over the card's edge).
   _borderColor = 0xffffffff;
+  _borderWidth = BORDER;
+  _borderOutside = BORDER;
 
   get cardRadius() {
     return 6;
@@ -37,10 +41,10 @@ export default class FocusCard extends Lightning.Component {
 
   _init() {
     this.alpha = this._isFocused ? 1 : this._unfocusedAlpha;
-    // getRoundRect strokes a w × h path whose top left sits at (BORDER / 2 + 1) inside its texture,
-    // with the stroke centred on the path. To have the stroke cover exactly the BORDER pixels around
-    // the card on every side, the path runs BORDER / 2 outside the card's edge.
-    const offset = -BORDER / 2 - (BORDER / 2 + 1);
+    // getRoundRect strokes a path whose top left sits at (width / 2 + 1) inside its texture, with the
+    // stroke centred on the path. The path runs (outside - width / 2) outside the card's edge, so
+    // the stroke reaches `outside` pixels out and the rest of its width in over the card.
+    const offset = -this._borderOutside - 1;
     this.childList.add(
       this.stage.c({
         ref: 'Border',
@@ -53,11 +57,13 @@ export default class FocusCard extends Lightning.Component {
   }
 
   _borderTexture() {
+    const width = this._borderWidth;
+    const pathOut = this._borderOutside - width / 2;
     return Lightning.Tools.getRoundRect(
-      this.w + BORDER,
-      this.focusHeight + BORDER,
-      this.cardRadius + BORDER / 2,
-      BORDER,
+      this.w + pathOut * 2,
+      this.focusHeight + pathOut * 2,
+      Math.max(0, this.cardRadius + pathOut),
+      width,
       this._borderColor,
       false
     );

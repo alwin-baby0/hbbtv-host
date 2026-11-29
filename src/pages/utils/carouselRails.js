@@ -20,7 +20,9 @@ export const CAROUSEL_ENABLED = true;
 // HorizontalContainer. On: full rows wrap (see `wraps` in constructCarouselRail).
 const CAROUSEL_WRAP = false;
 
-// wedotv's focus look (FocusableItem): a red border (colors.focus) and a slight zoom, no dimming
+// wedotv's focus look (FocusableItem): a red border (colors.focus), 5px wide, 1px out and 4px over
+// the card's edge (so it touches the image, also on cards whose image is inset), a slight zoom and
+// no dimming
 const FOCUS_COLOR = 0xffd01c1f;
 const FOCUS_SCALE = 1.015;
 const withWedotvFocus = (Card) =>
@@ -28,6 +30,8 @@ const withWedotvFocus = (Card) =>
     _focusScale = FOCUS_SCALE;
     _unfocusedAlpha = 1;
     _borderColor = FOCUS_COLOR;
+    _borderWidth = 5;
+    _borderOutside = 1;
   };
 const WedotvPosterCard = withWedotvFocus(PosterCard);
 const WedotvContinueWatchingCard = withWedotvFocus(ContinueWatchingCard);
