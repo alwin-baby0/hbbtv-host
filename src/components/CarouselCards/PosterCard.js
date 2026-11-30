@@ -2,7 +2,6 @@ import { Lightning } from '@lightningjs/sdk';
 import { FocusCard } from '../Carousel/index.js';
 
 const RADIUS = 6;
-const PLACEHOLDER_COLOR = 0xff2a2a35;
 
 /**
  * wedotv's poster card (PosterRailItem): only the image, filling the card. wedotv doesn't show the
@@ -17,9 +16,10 @@ const PLACEHOLDER_COLOR = 0xff2a2a35;
  * CDN images, which come in the card's shape, nothing is stretched.) No `rtt`, to save its texture
  * memory and drawing pass per card.
  *
- * The background shows while the image loads and stays as the placeholder if it fails. Once the
- * image has loaded the background is hidden, so a dimmed card (see FocusCard) shows the page behind
- * the image, not the placeholder.
+ * No placeholder: while the image loads (or if it fails) the card draws nothing, like wedotv's
+ * card (its Image element has no texture until loaded). A placeholder rectangle would be one more
+ * shape to draw per loading card, which adds up on slow TVs where many cards load at once while
+ * moving through the rails.
  */
 export default class PosterCard extends FocusCard {
   get cardRadius() {
@@ -28,7 +28,6 @@ export default class PosterCard extends FocusCard {
 
   static _template() {
     return {
-      Background: { rect: true, color: PLACEHOLDER_COLOR },
       Poster: {},
     };
   }
@@ -36,17 +35,12 @@ export default class PosterCard extends FocusCard {
   _init() {
     super._init();
     const { w, h } = this;
-    const shader = { type: Lightning.shaders.RoundedRectangle, radius: RADIUS };
     this.patch({
-      Background: { w, h, shader },
-      Poster: { w, h, shader },
+      Poster: { w, h, shader: { type: Lightning.shaders.RoundedRectangle, radius: RADIUS } },
     });
 
-    // A failed image leaves the background as the placeholder.
-    // (The poster can't be hidden until loaded: Lightning only loads textures of visible elements.)
     const poster = this.tag('Poster');
     poster.on('txError', () => (poster.texture = null));
-    poster.on('txLoaded', () => (this.tag('Background').visible = false));
 
     this._render();
   }
@@ -62,8 +56,6 @@ export default class PosterCard extends FocusCard {
 
   _render() {
     const { image = null } = this._item || {};
-    // Placeholder until the (new) image has loaded
-    this.tag('Background').visible = true;
     this._setImage(this.tag('Poster'), image);
   }
 }
