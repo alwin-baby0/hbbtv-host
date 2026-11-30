@@ -43,7 +43,10 @@ const withWedotvFocus = (Card) =>
     _placeholderSrc = Utils.asset(IMG_PATH.EMPTY_RAIL_PH);
   };
 const WedotvPosterCard = withWedotvFocus(PosterCard);
-const WedotvContinueWatchingCard = withWedotvFocus(ContinueWatchingCard);
+const WedotvContinueWatchingCard = class extends withWedotvFocus(ContinueWatchingCard) {
+  // wedotv's play icon above the progress bar
+  _playIconSrc = Utils.asset(IMG_PATH.PLAY_BTN_PLAYER);
+};
 const WedotvViewMoreCard = withWedotvFocus(ViewMoreCard);
 const WedotvSportsEventCard = withWedotvFocus(SportsEventCard);
 const WedotvEpisodeCard = withWedotvFocus(EpisodeCard);
