@@ -356,11 +356,16 @@ export default class Carousel extends Lightning.Component {
     strip.setSmooth('x', target);
   }
 
-  /** endWidth: how far the cards slide left at the end so the last card ends inside endWidth. */
+  /**
+   * endWidth: how far the cards slide left at the end so the last card ends inside endWidth. Never
+   * further than the row has scrolled (firstVisible cards), so the first item never moves left of
+   * the row's start: a short row whose items all fit on screen counts as "at the end" from the
+   * start, and must stay where it is.
+   */
   _endShift(firstVisible) {
     if (this.endWidth == null || !this._window.atEnd) return 0;
     const lastRight = (this._dataSource.length - 1 - firstVisible) * this._step + this.cardWidth;
-    return Math.max(0, lastRight - this.endWidth);
+    return Math.min(Math.max(0, lastRight - this.endWidth), firstVisible * this._step);
   }
 
   _layout() {
