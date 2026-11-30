@@ -111,10 +111,8 @@ export default class EpisodeCard extends FocusCard {
       Meta: { text: { wordWrapWidth: textWidth } },
     });
 
-    // A failed image leaves the card's background as the placeholder
-    const image = this.tag('Image');
-    image.on('txError', () => (image.texture = null));
-
+    // A failed image: FocusCard shows the placeholder image (if the card has one) over the
+    // card's background
     // "duration | year" moves below the summary once its height is known
     this.tag('Summary').on('txLoaded', () => this._placeMeta());
 

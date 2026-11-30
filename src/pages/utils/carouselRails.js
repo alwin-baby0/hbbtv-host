@@ -1,3 +1,4 @@
+import { Utils } from '@lightningjs/sdk';
 import { CarouselRail } from '../../components/Carousel';
 import PosterCard from '../../components/CarouselCards/PosterCard';
 import ContinueWatchingCard from '../../components/CarouselCards/ContinueWatchingCard';
@@ -5,7 +6,13 @@ import ViewMoreCard from '../../components/CarouselCards/ViewMoreCard';
 import SportsEventCard from '../../components/CarouselCards/SportsEventCard';
 import EpisodeCard from '../../components/CarouselCards/EpisodeCard';
 import { toCardConfig } from './railItems';
-import { CARD_TYPES, CARD_SIZES, IMAGE_SIZES, RAIL_TYPES } from '../../constants/globalConstants';
+import {
+  CARD_TYPES,
+  CARD_SIZES,
+  IMAGE_SIZES,
+  IMG_PATH,
+  RAIL_TYPES,
+} from '../../constants/globalConstants';
 
 /**
  * Rows on the infinite carousel (src/components/Carousel) with our cards (src/components/CarouselCards),
@@ -32,6 +39,8 @@ const withWedotvFocus = (Card) =>
     _borderColor = FOCUS_COLOR;
     _borderWidth = 5;
     _borderOutside = 1;
+    // wedotv's placeholder image when a card's image fails to load
+    _placeholderSrc = Utils.asset(IMG_PATH.EMPTY_RAIL_PH);
   };
 const WedotvPosterCard = withWedotvFocus(PosterCard);
 const WedotvContinueWatchingCard = withWedotvFocus(ContinueWatchingCard);

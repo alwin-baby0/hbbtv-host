@@ -85,10 +85,8 @@ export default class SportsEventCard extends FocusCard {
       },
     });
 
-    // A failed image leaves the card's background as the placeholder
-    const image = this.tag('Image');
-    image.on('txError', () => (image.texture = null));
-
+    // A failed image: FocusCard shows the placeholder image (if the card has one) over the
+    // card's background
     // The badge is as wide as its text plus the padding on both sides
     const dateTime = this.tag('DateTime');
     dateTime.on('txLoaded', () => {

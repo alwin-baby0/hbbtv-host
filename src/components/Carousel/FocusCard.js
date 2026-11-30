@@ -34,6 +34,8 @@ export default class FocusCard extends Lightning.Component {
   _borderColor = 0xffffffff;
   _borderWidth = BORDER;
   _borderOutside = BORDER;
+  // Image shown when a card's image fails to load (see _imageFailed); none by default
+  _placeholderSrc = null;
 
   get cardRadius() {
     return 6;
@@ -110,11 +112,25 @@ export default class FocusCard extends Lightning.Component {
   _setImage(element, src) {
     this._releaseImage(element);
     element.texture = null;
+    element.__src = src;
     if (!src) return;
     element.texture = { type: Lightning.textures.ImageTexture, src };
     if (!element.__holdsImages) {
       element.__holdsImages = true;
       element.on('txLoaded', () => this._holdImage(element));
+      element.on('txError', () => this._imageFailed(element));
+    }
+  }
+
+  // A failed image shows the placeholder image (`_placeholderSrc`, set by an app's card subclass),
+  // or nothing; nothing either if the placeholder fails too. All failed cards share its texture.
+  _imageFailed(element) {
+    const placeholder = this._placeholderSrc;
+    if (placeholder && element.__src !== placeholder) {
+      element.__src = placeholder;
+      element.texture = { type: Lightning.textures.ImageTexture, src: placeholder };
+    } else {
+      element.texture = null;
     }
   }
 

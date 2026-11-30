@@ -16,10 +16,10 @@ const RADIUS = 6;
  * CDN images, which come in the card's shape, nothing is stretched.) No `rtt`, to save its texture
  * memory and drawing pass per card.
  *
- * No placeholder: while the image loads (or if it fails) the card draws nothing, like wedotv's
- * card (its Image element has no texture until loaded). A placeholder rectangle would be one more
- * shape to draw per loading card, which adds up on slow TVs where many cards load at once while
- * moving through the rails.
+ * Nothing while the image loads, like wedotv's card (its Image element has no texture until
+ * loaded): a placeholder rectangle would be one more shape to draw per loading card, which adds up
+ * on slow TVs where many cards load at once while moving through the rails. If the image fails,
+ * FocusCard shows the card's placeholder image instead (wedotv's, see carouselRails.js).
  */
 export default class PosterCard extends FocusCard {
   get cardRadius() {
@@ -38,9 +38,6 @@ export default class PosterCard extends FocusCard {
     this.patch({
       Poster: { w, h, shader: { type: Lightning.shaders.RoundedRectangle, radius: RADIUS } },
     });
-
-    const poster = this.tag('Poster');
-    poster.on('txError', () => (poster.texture = null));
 
     this._render();
   }
