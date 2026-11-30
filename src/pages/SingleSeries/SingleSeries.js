@@ -381,6 +381,36 @@ export default class SingleSeries extends Lightning.Component {
     };
   }
 
+  /**
+   * A carousel episode row asks for its season's next page (it does so only while the season has
+   * more, loadMoreThreshold episodes before the last loaded one). Same request as
+   * $horizontalContainerIndexChange makes for HorizontalContainer rows.
+   */
+  async $railLoadMore(rail) {
+    const { seasonId, seriesId, page = 1 } = rail.meta || {};
+    if (!seasonId) return;
+
+    const nextPage = page + 1;
+    const season = await DetailService._request({
+      url: `/${API_URLS.GET_SEASON}`,
+      apiVersion: V2,
+      method: API_METHODS.GET,
+      params: {
+        _: new Date().getTime(),
+        season_id: seasonId,
+        page: nextPage,
+      },
+      headers: {
+        'X-API-Live-Key': process.env.APP_LIVE_KEY,
+      },
+    })
+      .then((data) => parseSeasonData(data, seriesId, seasonId))
+      .catch(() => undefined);
+
+    rail.meta.page = nextPage;
+    rail.appendItems(season?.items || [], { hasMore: !!season?.hasMore });
+  }
+
   static _states() {
     return [
       class HeroSection extends this {
@@ -506,7 +536,11 @@ export default class SingleSeries extends Lightning.Component {
         }
 
         async $horizontalContainerIndexChange(index, position, page, seasonId, seriesId) {
-          if (index === this._Column.Items.children[0].Items.children.length - 1) {
+          // Only for an episode row that is a HorizontalContainer (CAROUSEL_ENABLED off); carousel
+          // episode rows load more through $railLoadMore
+          const episodeRow = this._Column.Items.children[0];
+          if (!episodeRow?.Items) return;
+          if (index === episodeRow.Items.children.length - 1) {
             const timestamp = new Date().getTime();
 
             const newRails = await DetailService._request({

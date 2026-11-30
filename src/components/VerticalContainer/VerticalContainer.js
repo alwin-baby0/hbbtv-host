@@ -106,8 +106,13 @@ export default class VerticalContainer extends Lightning.Component {
 
     if (seasonIndex) {
       this._focusedIndex = 0;
-      if (episodeIndex && episodeIndex !== -1)
-        this.Items.children[this._focusedIndex]._focusedIndex = episodeIndex;
+      if (episodeIndex && episodeIndex !== -1) {
+        // Opened on an episode. HorizontalContainer: set its index directly, as before; carousel
+        // rows go through the rail interface.
+        const row = this.Items.children[this._focusedIndex];
+        if (row._setFocusedIndex) row._focusedIndex = episodeIndex;
+        else row.focusOn(episodeIndex);
+      }
     }
 
     if (props.hasSelectedLanguage && props.customLanguageIndex !== undefined) {
@@ -197,7 +202,7 @@ export default class VerticalContainer extends Lightning.Component {
 
   handleDown() {
     if (this._focusedIndex < this.Items.children.length - 1) {
-      if (this.Items.children[this._focusedIndex + 1]._props?.cardType === CARD_TYPES.BANNER) {
+      if (this.Items.children[this._focusedIndex + 1].isBanner) {
         this._handleCarryFocus(this._focusedIndex, this._focusedIndex + 2);
         this._reCalibrateScroll(
           this._focusedIndex,
@@ -234,7 +239,7 @@ export default class VerticalContainer extends Lightning.Component {
 
   handleUp() {
     if (this._focusedIndex > 0) {
-      if (this.Items.children[this._focusedIndex - 1]._props?.cardType === CARD_TYPES.BANNER) {
+      if (this.Items.children[this._focusedIndex - 1].isBanner) {
         this._handleCarryFocus(this._focusedIndex, this._focusedIndex - 2);
         this._reCalibrateScroll(
           this._focusedIndex,
@@ -368,6 +373,33 @@ export default class VerticalContainer extends Lightning.Component {
     );
   }
 
+  // A card of a carousel rail was hovered: same as a hovered HorizontalContainer row. A carousel
+  // rail's cards are (un)focused through the focus path, not by _focus/_unfocus calls on the rail,
+  // so the path is updated now (otherwise the previous row's card stays focused until a key press).
+  $railHovered(rail) {
+    const index = this.Items.children.indexOf(rail);
+    if (index < 0) return;
+    this.$handleItemHover(index);
+    this._refocus();
+  }
+
+  // Enter or click on a card of a carousel rail: does what the old card did (its callback, see
+  // constructCarouselRail), except while the consent dialog is open, like the old cards
+  // A callback that returns a request (episode cards: the ad cues before the player) shows the app's
+  // request loader until it's done, and further presses are ignored meanwhile, like LandscapeRailItem.
+  $railItemSelected(rail, item, index) {
+    if (window.Didomi && window.didomiVisible) return;
+    if (this._railItemLoading) return;
+    const result = rail.meta?.select?.(item, index);
+    if (typeof result?.then !== 'function') return;
+    this._railItemLoading = true;
+    this.fireAncestors('$setRequestLoaderVisibility', true);
+    Promise.resolve(result).finally(() => {
+      this._railItemLoading = false;
+      this.fireAncestors('$setRequestLoaderVisibility', false);
+    });
+  }
+
   /**
    * carry the focus to next container
    * @param {number} oldIndex
@@ -375,15 +407,11 @@ export default class VerticalContainer extends Lightning.Component {
    */
   _handleCarryFocus(oldIndex, newIndex, closestElementFunction = getClosestElementIndex) {
     if (this._props.carryRowPosition && this.Items.children.length > 1) {
-      const nextContainer = this.Items.children[newIndex];
-      if (nextContainer.Items) {
-        const previousContainer = this.Items.children[oldIndex];
-        const previouslyFocusedItem =
-          previousContainer.Items.children[previousContainer._focusedIndex];
-
-        nextContainer._setFocusedIndex(
-          closestElementFunction(nextContainer, previouslyFocusedItem)
-        );
+      const nextRow = this.Items.children[newIndex];
+      // Rows that aren't rails (no rail interface) keep their own focus
+      if (typeof nextRow?.focusNearestTo === 'function') {
+        const previousRow = this.Items.children[oldIndex];
+        nextRow.focusNearestTo(previousRow?.focusedCard, closestElementFunction);
       }
     }
   }

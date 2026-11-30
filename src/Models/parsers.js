@@ -215,6 +215,8 @@ export const parseSeasonData = ({ data }, seriesId, seasonId) => {
     seasonId,
     seriesId,
     page: data.entry.page,
+    // More episodes on later pages (a carousel row then asks for them, see $railLoadMore)
+    hasMore: !!data.entry.has_more,
   };
 };
 
