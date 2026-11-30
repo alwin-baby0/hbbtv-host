@@ -102,10 +102,55 @@ export default class FocusCard extends Lightning.Component {
    * Shows the image at `src` (or none) on `element`. The old image is cleared first: Lightning keeps
    * showing an element's previous texture until a new one has loaded, so a reused card would show
    * its previous item's image meanwhile (noticeable when scrolling fast on a slow network).
+   * A loaded image is kept (marked `permanent`, so Lightning's texture cleanup doesn't free it) for
+   * as long as a card shows it, e.g. while the card waits just outside the view, and released as
+   * soon as the card shows another item or leaves the stage. Holds are counted per image (Lightning
+   * shares one texture source per URL), and an image that was already permanent stays so.
    */
   _setImage(element, src) {
+    this._releaseImage(element);
     element.texture = null;
-    if (src) element.texture = { type: Lightning.textures.ImageTexture, src };
+    if (!src) return;
+    element.texture = { type: Lightning.textures.ImageTexture, src };
+    if (!element.__holdsImages) {
+      element.__holdsImages = true;
+      element.on('txLoaded', () => this._holdImage(element));
+    }
+  }
+
+  _holdImage(element) {
+    const source = element.texture?.source;
+    if (!source || element.__heldSource === source) return;
+    this._releaseImage(element);
+    if (!source.__cardHolds) source.__wasPermanent = source.permanent;
+    source.__cardHolds = (source.__cardHolds || 0) + 1;
+    source.permanent = true;
+    element.__heldSource = source;
+    (this._heldElements || (this._heldElements = new Set())).add(element);
+  }
+
+  _releaseImage(element) {
+    const source = element.__heldSource;
+    if (!source) return;
+    element.__heldSource = null;
+    this._heldElements?.delete(element);
+    source.__cardHolds -= 1;
+    if (source.__cardHolds <= 0) {
+      source.__cardHolds = 0;
+      source.permanent = !!source.__wasPermanent;
+    }
+  }
+
+  // Off the stage (its row or page removed): its images are no longer held
+  _detach() {
+    this._heldElements?.forEach((element) => this._releaseImage(element));
+  }
+
+  // Back on the stage: hold the images it still shows
+  _attach() {
+    this.childList.forEach((element) => {
+      if (element.__holdsImages && element.texture?.source?.isLoaded()) this._holdImage(element);
+    });
   }
 
   // Lightning calls this on the hovered card; the carousel focuses it
