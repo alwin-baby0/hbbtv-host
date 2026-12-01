@@ -1,5 +1,5 @@
 import axios from 'axios';
-import fallbackConfig from '../../../public/static/config/config.json';
+import fallbackConfig from '../../static/config/config.json';
 import { LOCAL_STORAGE_KEYS } from '../../constants/globalConstants';
 
 const CONFIG_URL = process.env.APP_CONFIG_URL;

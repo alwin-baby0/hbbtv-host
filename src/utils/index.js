@@ -2,7 +2,9 @@ import { AuthorizationService, DidomiService } from '../Services';
 import { LOCAL_STORAGE_KEYS } from '../constants/globalConstants';
 import { Router } from '@lightningjs/sdk';
 
-const defTr = await import(`../../public/static/translations/en.json`);
+// English texts, used when the settings have no translation for a key (bundled, so in src: Vite
+// doesn't allow importing files from public/)
+import defTr from '../static/translations/en.json';
 
 export function clamp(number, min, max) {
   return Math.max(min, Math.min(number, max));
