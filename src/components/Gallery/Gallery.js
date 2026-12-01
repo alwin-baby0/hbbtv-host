@@ -22,6 +22,9 @@ export default class Gallery extends Lightning.Component {
   _props = {
     sliderData: [],
     parentState: null,
+    // () => Promise of the next page of hero items ({ items }; none left: no items). The service
+    // also adds them to sliderData.items. Hero carousel only (the old row's page loads them).
+    fetchMore: null,
   };
 
   static _template() {
@@ -65,8 +68,11 @@ export default class Gallery extends Lightning.Component {
     });
 
     if (HERO_CAROUSEL_ENABLED) {
-      // Starts again at the first card (setItems), which shows it above if the hero has focus
-      this._Bullets.props = heroCarouselProps(sliderData.items);
+      // Starts again at the first card (setItems), which shows it above if the hero has focus. More
+      // items may come while the page gave a way to load them.
+      this._Bullets.props = heroCarouselProps(sliderData.items, {
+        hasMore: typeof this._props.fetchMore === 'function',
+      });
       return;
     }
 
@@ -117,6 +123,24 @@ export default class Gallery extends Lightning.Component {
     const hadFocus = this.hasFocus();
     this.fireAncestors('$handleStateHover', 0, this._props.parentState);
     if (hadFocus && index !== this._sliderIndex) this._showHeroItem(index);
+  }
+
+  // Focus near the last hero card: the next page of hero items. The service adds them to
+  // sliderData.items (what $changeGalleryItem reads); the carousel gets every item of that list it
+  // doesn't have yet, so its indexes stay those of the list even if the props were set again (feed
+  // refresh) while the request ran. No more pages once a page comes back empty (or fails).
+  async $carouselLoadMore() {
+    const { fetchMore } = this._props;
+    if (typeof fetchMore !== 'function') return;
+    let page = null;
+    try {
+      page = await fetchMore();
+    } catch (error) {
+      console.warn('Loading more hero items failed:', error?.message);
+    }
+    const items = this._props.sliderData?.items || [];
+    const newItems = items.slice(this._Bullets.items.length);
+    this._Bullets.appendItems(newItems, { hasMore: page?.items?.length > 0 });
   }
 
   $carouselItemSelected(item) {
