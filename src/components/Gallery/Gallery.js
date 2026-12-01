@@ -1,9 +1,20 @@
-import { Lightning, VideoPlayer, Registry } from '@lightningjs/sdk';
+import { Lightning, VideoPlayer, Registry, Router } from '@lightningjs/sdk';
 import GalleryItem from '../GalleryItem/GalleryItem';
 import HorizontalContainer from '../HorizontalContainer/HorizontalContainer';
+import { Carousel } from '../Carousel';
 import { IMAGE_SIZES } from '../../constants/globalConstants';
-import { railItemConstructor } from '../../pages/utils/railItems';
+import { railItemConstructor, heroSelect, heroTrailerUrl } from '../../pages/utils/railItems';
+import { HERO_CAROUSEL_ENABLED, heroCarouselProps } from '../../pages/utils/carouselRails';
 import { loader, unloader } from '../Player/HLS';
+
+// Hero carousel: a focused card plays its video once focus rests on it this long (as HeroRailItem)
+const TRAILER_DELAY = 300;
+
+// The old row (HorizontalContainer at x 75, cards with 15px margins): the first card at x 90.
+// zIndex 3 as HeroRailItem's: the cards draw over the hole punched for the trailer video.
+const HERO_ROW = { x: 90, y: 820 - 265, zIndex: 3 };
+
+const isDidomiVisible = () => !!(window.Didomi && window.didomiVisible);
 
 export default class Gallery extends Lightning.Component {
   _sliderIndex = 0;
@@ -22,22 +33,25 @@ export default class Gallery extends Lightning.Component {
       HeroSection: {
         type: GalleryItem,
       },
-      Bullets: {
-        type: HorizontalContainer,
-        collision: true,
-        props: {
-          y: 820 - 265,
-          x: 75,
-          w: 1760,
-          h: 215,
+      // The row of small cards: the carousel (HERO_CAROUSEL_ENABLED) or the old HorizontalContainer
+      Bullets: HERO_CAROUSEL_ENABLED
+        ? { type: Carousel, ...HERO_ROW } // (its own collision: 2 passes the pointer to the cards)
+        : {
+          type: HorizontalContainer,
+          collision: true,
+          props: {
+            y: 820 - 265,
+            x: 75,
+            w: 1760,
+            h: 215,
+          },
         },
-      },
     };
   }
 
   set props(props) {
     this._sliderIndex = 0;
-    this._Bullets._focusedIndex = 0;
+    if (!HERO_CAROUSEL_ENABLED) this._Bullets._focusedIndex = 0;
     this._props = { ...this._props, ...props };
     const { sliderData, parentState } = this._props;
 
@@ -50,6 +64,12 @@ export default class Gallery extends Lightning.Component {
       },
     });
 
+    if (HERO_CAROUSEL_ENABLED) {
+      // Starts again at the first card (setItems), which shows it above if the hero has focus
+      this._Bullets.props = heroCarouselProps(sliderData.items);
+      return;
+    }
+
     const parsedItems = railItemConstructor(sliderData.items, 'HeroRails', {});
 
     this._Bullets.patch({
@@ -58,6 +78,60 @@ export default class Gallery extends Lightning.Component {
         parentState,
       },
     });
+  }
+
+  // Hero carousel: what each HeroRailItem did on focus, done here for the focused item. The big
+  // image and info change at once; the video starts once focus rests on the card (TRAILER_DELAY),
+  // and any video of the card before stops.
+  _showHeroItem(index) {
+    const item = this._props.sliderData?.items?.[index];
+    if (!item) return;
+    this._stopHeroTrailer();
+    this.$changeGalleryItem(index);
+    this._trailerTimeout = Registry.setTimeout(() => {
+      this._trailerTimeout = null;
+      this.fireAncestors('$punchHoleTV', 350, 0, 1570, 883, 0);
+      this.$playTrailer(heroTrailerUrl(item));
+    }, TRAILER_DELAY);
+  }
+
+  _stopHeroTrailer() {
+    if (this._trailerTimeout) {
+      Registry.clearTimeout(this._trailerTimeout);
+      this._trailerTimeout = null;
+    }
+    this.fireAncestors('$unpunchHole');
+    this.$stopVideo();
+  }
+
+  // The carousel also reports focus while the hero isn't focused (new items, attach): only a
+  // focused hero shows the item
+  $carouselFocusChanged(item, index) {
+    if (this.hasFocus()) this._showHeroItem(index);
+  }
+
+  // Pointer on a hero card: the page focuses the hero (as HorizontalContainer's $handleItemHover),
+  // which shows the card through _focus, or here when the hero already had focus
+  $carouselHovered(item, index) {
+    if (!Router.isNavigating()) Router.focusPage();
+    const hadFocus = this.hasFocus();
+    this.fireAncestors('$handleStateHover', 0, this._props.parentState);
+    if (hadFocus && index !== this._sliderIndex) this._showHeroItem(index);
+  }
+
+  $carouselItemSelected(item) {
+    if (isDidomiVisible()) return;
+    this.$stopVideo();
+    heroSelect(item);
+  }
+
+  // While the consent dialog is open no key reaches the hero (the old row and cards ignored them)
+  _captureKey() {
+    return HERO_CAROUSEL_ENABLED && isDidomiVisible();
+  }
+
+  _focus() {
+    if (HERO_CAROUSEL_ENABLED) this._showHeroItem(this._Bullets.focusIndex);
   }
 
   get _HeroSection() {
@@ -95,6 +169,10 @@ export default class Gallery extends Lightning.Component {
   }
 
   _disable() {
+    if (this._trailerTimeout) {
+      Registry.clearTimeout(this._trailerTimeout);
+      this._trailerTimeout = null;
+    }
     Registry.removeEventListener(document, 'didomiVisibilityChanged', this._handleDidomiVisibilityChanged);
   }
 
@@ -144,6 +222,7 @@ export default class Gallery extends Lightning.Component {
 
   _unfocus() {
     super._inactive();
+    if (HERO_CAROUSEL_ENABLED) this._stopHeroTrailer();
     this.$changeGalleryItem(this._sliderIndex);
   }
 
