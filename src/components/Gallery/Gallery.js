@@ -53,10 +53,17 @@ export default class Gallery extends Lightning.Component {
   }
 
   set props(props) {
-    this._sliderIndex = 0;
-    if (!HERO_CAROUSEL_ENABLED) this._Bullets._focusedIndex = 0;
+    const previousSliderData = this._props.sliderData;
     this._props = { ...this._props, ...props };
     const { sliderData, parentState } = this._props;
+
+    // Hero carousel: the same hero items with other props (Home sets bgY on every move between the
+    // hero and the rails) keep the row where it is; the new bgY applies to the next item shown. New
+    // hero items (first load, feed refresh, another vod type) start again at the first card.
+    if (HERO_CAROUSEL_ENABLED && sliderData === previousSliderData) return;
+
+    this._sliderIndex = 0;
+    if (!HERO_CAROUSEL_ENABLED) this._Bullets._focusedIndex = 0;
 
     this._Info.patch({
       GalleryButton: undefined,
@@ -68,13 +75,10 @@ export default class Gallery extends Lightning.Component {
     });
 
     if (HERO_CAROUSEL_ENABLED) {
-      // Starts again at the first card (setItems), which shows it above if the hero has focus. More
-      // items may come while the page gave a way to load them and no page of these hero items came
-      // back empty yet (the props are set again on every move between the hero and the rails; a
-      // feed refresh brings a new sliderData, whose pages are loaded again).
-      const allLoaded = this._allLoadedFor === sliderData;
+      // Starts at the first card (setItems), which shows it above if the hero has focus. More items
+      // may come while the page gave a way to load them.
       this._Bullets.props = heroCarouselProps(sliderData.items, {
-        hasMore: typeof this._props.fetchMore === 'function' && !allLoaded,
+        hasMore: typeof this._props.fetchMore === 'function',
       });
       return;
     }
@@ -146,10 +150,8 @@ export default class Gallery extends Lightning.Component {
     if (this._props.sliderData !== sliderData) return;
     const items = sliderData?.items || [];
     const newItems = items.slice(this._Bullets.items.length);
-    const hasMore = page?.items?.length > 0;
-    // All loaded: the row wraps from now on, also after the props are set again
-    if (!hasMore) this._allLoadedFor = sliderData;
-    this._Bullets.appendItems(newItems, { hasMore });
+    // No more pages: the row wraps from now on
+    this._Bullets.appendItems(newItems, { hasMore: page?.items?.length > 0 });
   }
 
   $carouselItemSelected(item) {
