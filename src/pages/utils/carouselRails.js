@@ -334,9 +334,10 @@ const HERO_GAP = 30;
 
 /**
  * Props for the hero carousel in Gallery: the hero items (GalleryItems) and the row's settings.
- * Never wraps: Gallery reads sliderData.items[index] for the big image, so the carousel's index has
- * to be the item's index in that list. More items load near the end ($carouselLoadMore) while
- * `hasMore` is true; the API has no has_more flag, so that is until a page comes back empty.
+ * More items load near the end ($carouselLoadMore) while `hasMore` is true; the API has no has_more
+ * flag, so that is until a page comes back empty. Meanwhile the row stops at its ends; once all
+ * items are loaded it wraps (both ways). The carousel's index is always the item's index in the
+ * list (wrapped), which Gallery reads sliderData.items[index] with for the big image.
  * @param {object[]} items the hero items (sliderData.items)
  * @param {{ hasMore?: boolean }} options
  */
@@ -356,7 +357,9 @@ export const heroCarouselProps = (items, { hasMore = false } = {}) => {
     endCount: getEndCount(cardWidth, HERO_GAP),
     endWidth: HERO_ROW_WIDTH - firstX,
     focusMode: 'edge',
-    infinite: false,
+    infinite: true,
+    // Nothing left of the first card until the row first scrolls, like the old row
+    emptyLeftAtStart: true,
     clipToVisible: false,
     // The hero list is short (about 10 items), so ask for the next page a few cards before the end
     loadMoreThreshold: 3,

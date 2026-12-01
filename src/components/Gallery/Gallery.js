@@ -69,9 +69,12 @@ export default class Gallery extends Lightning.Component {
 
     if (HERO_CAROUSEL_ENABLED) {
       // Starts again at the first card (setItems), which shows it above if the hero has focus. More
-      // items may come while the page gave a way to load them.
+      // items may come while the page gave a way to load them and no page of these hero items came
+      // back empty yet (the props are set again on every move between the hero and the rails; a
+      // feed refresh brings a new sliderData, whose pages are loaded again).
+      const allLoaded = this._allLoadedFor === sliderData;
       this._Bullets.props = heroCarouselProps(sliderData.items, {
-        hasMore: typeof this._props.fetchMore === 'function',
+        hasMore: typeof this._props.fetchMore === 'function' && !allLoaded,
       });
       return;
     }
@@ -138,9 +141,13 @@ export default class Gallery extends Lightning.Component {
     } catch (error) {
       console.warn('Loading more hero items failed:', error?.message);
     }
-    const items = this._props.sliderData?.items || [];
+    const { sliderData } = this._props;
+    const items = sliderData?.items || [];
     const newItems = items.slice(this._Bullets.items.length);
-    this._Bullets.appendItems(newItems, { hasMore: page?.items?.length > 0 });
+    const hasMore = page?.items?.length > 0;
+    // All loaded: the row wraps from now on, also after the props are set again
+    if (!hasMore) this._allLoadedFor = sliderData;
+    this._Bullets.appendItems(newItems, { hasMore });
   }
 
   $carouselItemSelected(item) {
