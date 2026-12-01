@@ -136,6 +136,15 @@ const playlistRowCard = (item) => {
   };
 };
 
+// Hero row (Gallery's row of small cards under the big image): only the landscape image at wedotv's
+// hero card size (385 × 215, HeroRailItem), so the poster card at that size
+const heroRowCard = (item) => ({
+  type: WedotvPosterCard,
+  w: CARD_SIZES.HERO.image_width,
+  h: CARD_SIZES.HERO.image_height,
+  item: { image: item.getLandscapePoster(IMAGE_SIZES.S)?.src || '' },
+});
+
 /**
  * Our card for one item of a carousel row, per rail type: (item, index, rail) => { type, w, h, item },
  * where `item` is what the card reads (image, ...). Called each time a card shows another item.
@@ -311,5 +320,48 @@ export const constructCarouselRail = (rail, index, isDetailsPlaylistAsset, railW
       clipToVisible: false,
       infinite: wraps,
     },
+  };
+};
+
+// Off: Gallery's hero row is a HorizontalContainer of HeroRailItems again (independent of
+// CAROUSEL_ENABLED, so the hero can be switched back on its own)
+export const HERO_CAROUSEL_ENABLED = true;
+
+// Hero row settings, matching the HorizontalContainer it replaces (Gallery's Bullets: 1760 wide,
+// cards 385 wide with 15px margins on both sides)
+const HERO_ROW_WIDTH = 1760;
+const HERO_GAP = 30;
+
+/**
+ * Props for the hero carousel in Gallery: the hero items (GalleryItems) and the row's settings.
+ * More items load near the end ($carouselLoadMore) while `hasMore` is true; the API has no has_more
+ * flag, so that is until a page comes back empty. Meanwhile the row stops at its ends; once all
+ * items are loaded it wraps (both ways). The carousel's index is always the item's index in the
+ * list (wrapped), which Gallery reads sliderData.items[index] with for the big image.
+ * @param {object[]} items the hero items (sliderData.items)
+ * @param {{ hasMore?: boolean }} options
+ */
+export const heroCarouselProps = (items, { hasMore = false } = {}) => {
+  const cardWidth = CARD_SIZES.HERO.width;
+  const cardHeight = CARD_SIZES.HERO.height;
+  const firstX = HERO_GAP / 2; // the old cards' left margin
+  return {
+    items,
+    hasMore,
+    cardConfig: heroRowCard,
+    cardWidth,
+    cardHeight,
+    gap: HERO_GAP,
+    // HorizontalContainer's rule: it scrolls once the focused card would end past the row's width
+    visibleCount: Math.floor((HERO_ROW_WIDTH - firstX - cardWidth) / (cardWidth + HERO_GAP)) + 1,
+    endCount: getEndCount(cardWidth, HERO_GAP),
+    endWidth: HERO_ROW_WIDTH - firstX,
+    focusMode: 'edge',
+    infinite: true,
+    // Nothing left of the first card until the row first scrolls, like the old row
+    emptyLeftAtStart: true,
+    clipToVisible: false,
+    // The hero list is short (about 10 items), so ask for the next page a few cards before the end
+    loadMoreThreshold: 3,
   };
 };

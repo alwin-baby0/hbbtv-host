@@ -125,6 +125,54 @@ const constructEPGS = (railItems, railItemsOptions, cardType) => {
   return items;
 };
 
+// What Enter / click on a hero card does: open the item's page, or play it (trailer, live stream).
+// Used by the old hero card (heroCard) and the hero carousel (Gallery).
+export const heroSelect = async (railItem) => {
+  switch (railItem.type) {
+    case CATEGORY_TYPES.MOVIE: {
+      Router.navigate(`${ROUTES.MOVIE_DETAILS}/${railItem.id}`);
+      break;
+    }
+    case CATEGORY_TYPES.SERIE: {
+      Router.navigate(`${ROUTES.SERIES_DETAILS}/${railItem.id}`);
+      break;
+    }
+    case CATEGORY_TYPES.EVENT: {
+      Router.navigate(`${ROUTES.EVENT_DETAILS}/${railItem.id}`);
+      break;
+    }
+    case CATEGORY_TYPES.TRAILER: {
+      Router.navigate(ROUTES.PLAYER, {
+        videoUrl: railItem.trailerUrl ?? railItem.videoUrl,
+        duration: railItem.duration,
+      });
+      break;
+    }
+    case CATEGORY_TYPES.COLLECTION:
+    case CATEGORY_TYPES.PLAYLIST: {
+      Router.navigate(`${ROUTES.COLLECTION}/${`${railItem.id}`}`);
+      break;
+    }
+    case CATEGORY_TYPES.LIVESTREAM: {
+      const epgProgram = await EPGService.getGenresCategory('', '', railItem.id);
+      const epgStreamSrc = epgProgram[0].url;
+
+      Router.navigate(ROUTES.PLAYER, {
+        videoUrl: epgStreamSrc,
+        duration: 0,
+        videoType: VIDEO_TYPES.STREAM_NOW,
+      });
+      break;
+    }
+    default:
+      console.warn('unknown category type:', railItem.type);
+  }
+};
+
+// The video a focused hero card plays behind the gallery
+export const heroTrailerUrl = (railItem) =>
+  railItem.type === RAIL_TYPES.TRAILER ? railItem.trailerUrl : railItem.videoUrl;
+
 const heroCard = (railItem, index, railItemsOptions) => {
   return {
     type: HeroRailItem,
@@ -137,48 +185,8 @@ const heroCard = (railItem, index, railItemsOptions) => {
     props: {
       index,
       imageSrc: railItem.getLandscapePoster(IMAGE_SIZES.S).src,
-      callback: async () => {
-        switch (railItem.type) {
-          case CATEGORY_TYPES.MOVIE: {
-            Router.navigate(`${ROUTES.MOVIE_DETAILS}/${railItem.id}`);
-            break;
-          }
-          case CATEGORY_TYPES.SERIE: {
-            Router.navigate(`${ROUTES.SERIES_DETAILS}/${railItem.id}`);
-            break;
-          }
-          case CATEGORY_TYPES.EVENT: {
-            Router.navigate(`${ROUTES.EVENT_DETAILS}/${railItem.id}`);
-            break;
-          }
-          case CATEGORY_TYPES.TRAILER: {
-            Router.navigate(ROUTES.PLAYER, {
-              videoUrl: railItem.trailerUrl ?? railItem.videoUrl,
-              duration: railItem.duration,
-            });
-            break;
-          }
-          case CATEGORY_TYPES.COLLECTION:
-          case CATEGORY_TYPES.PLAYLIST: {
-            Router.navigate(`${ROUTES.COLLECTION}/${`${railItem.id}`}`);
-            break;
-          }
-          case CATEGORY_TYPES.LIVESTREAM: {
-            const epgProgram = await EPGService.getGenresCategory('', '', railItem.id);
-            const epgStreamSrc = epgProgram[0].url;
-
-            Router.navigate(ROUTES.PLAYER, {
-              videoUrl: epgStreamSrc,
-              duration: 0,
-              videoType: VIDEO_TYPES.STREAM_NOW,
-            });
-            break;
-          }
-          default:
-            console.warn('unknown category type:', railItem.type);
-        }
-      },
-      url: railItem.type === RAIL_TYPES.TRAILER ? railItem.trailerUrl : railItem.videoUrl,
+      callback: () => heroSelect(railItem),
+      url: heroTrailerUrl(railItem),
     },
   };
 };

@@ -4,6 +4,7 @@ import VerticalContainer from '../../components/VerticalContainer/VerticalContai
 import Gallery from '../../components/Gallery/Gallery';
 import { HomePageService } from '../../Services';
 import { railItemConstructor } from '../utils/railItems';
+import { HERO_CAROUSEL_ENABLED } from '../utils/carouselRails';
 import { ROUTES, RAIL_TYPES, LOCAL_STORAGE_KEYS } from '../../constants/globalConstants';
 import { hideElements, hideElementsAndCheckCmp } from '../../utils';
 import { lastFeedRefreshBoundary, msToNextFeedRefresh } from '../../utils/feedRefresh';
@@ -134,6 +135,8 @@ export default class Home extends Lightning.Component {
           parentState: 'Hero',
           scrollDownState: 'Items',
           bgY: -150,
+          // The hero carousel loads the next page of hero items itself (Gallery's $carouselLoadMore)
+          fetchMore: () => HomePageService.fetchMoreItemsForHeroSection(),
         },
       });
     } else {
@@ -248,7 +251,10 @@ export default class Home extends Lightning.Component {
           this._setState('Items');
         }
 
+        // The old hero row: more hero items once its last card is focused (the hero carousel loads
+        // them in Gallery)
         async $horizontalContainerIndexChange(index) {
+          if (HERO_CAROUSEL_ENABLED) return;
           if (this._HeroSection._Bullets.Items.children.length - 1 === index) {
             const newRails = await HomePageService.fetchMoreItemsForHeroSection();
             if (newRails && newRails?.items?.length > 0) {

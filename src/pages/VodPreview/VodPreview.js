@@ -13,6 +13,7 @@ import {
   LOCAL_STORAGE_KEYS,
 } from '../../constants/globalConstants';
 import { railItemConstructor } from '../utils/railItems';
+import { HERO_CAROUSEL_ENABLED } from '../utils/carouselRails';
 import { hideElementsAndCheckCmp } from '../../utils/index';
 import { lastFeedRefreshBoundary, msToNextFeedRefresh } from '../../utils/feedRefresh';
 import { VodService } from '../../Services';
@@ -165,6 +166,8 @@ export default class VodPreview extends Lightning.Component {
             parentState: 'Hero',
             scrollDownState: 'VodContentContainer',
             bgY: -150,
+            // The hero carousel loads the next page of hero items itself (Gallery's $carouselLoadMore)
+            fetchMore: () => this._props.fetchMoreHeroStripes(),
           },
         });
       } else {
@@ -273,7 +276,10 @@ export default class VodPreview extends Lightning.Component {
           this._setState('VodContentContainer');
         }
 
+        // The old hero row: more hero items once its last card is focused (the hero carousel loads
+        // them in Gallery)
         async $horizontalContainerIndexChange(index) {
+          if (HERO_CAROUSEL_ENABLED) return;
           if (this._HeroSection._Bullets.Items.children.length - 1 === index) {
             const newRails = await this._props.fetchMoreHeroStripes();
             if (newRails && newRails?.items?.length > 0) {
