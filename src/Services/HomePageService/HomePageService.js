@@ -139,8 +139,11 @@ class HomePageService extends FetchingService {
   async fetchMoreItemsForHeroSection() {
     // Add a check for the previous fetch result
     if (this.#heroSectionItems && !this.#isLastFetchEmpty) {
+      const heroItems = this.#heroSectionItems;
       const nextPage = this.#heroSectionPage + 1;
       const heroSectionData = await this.#getHomePageHeroSection(nextPage);
+      // The hero items were replaced meanwhile (resetData): this page belongs to the old list
+      if (this.#heroSectionItems !== heroItems) return null;
 
       // Check if heroSectionData is null, undefined, or has no items
       if (!heroSectionData || !heroSectionData.items || heroSectionData.items.length === 0) {
@@ -163,6 +166,9 @@ class HomePageService extends FetchingService {
    */
   resetData() {
     this.#heroSectionItems = undefined;
+    // The hero's next pages start again after page 1
+    this.#heroSectionPage = 1;
+    this.#isLastFetchEmpty = false;
     this.#stripes = [];
     this.#pointer = 2;
     this.stripesFetched = 0;

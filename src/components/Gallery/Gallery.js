@@ -133,7 +133,7 @@ export default class Gallery extends Lightning.Component {
   // doesn't have yet, so its indexes stay those of the list even if the props were set again (feed
   // refresh) while the request ran. No more pages once a page comes back empty (or fails).
   async $carouselLoadMore() {
-    const { fetchMore } = this._props;
+    const { fetchMore, sliderData } = this._props;
     if (typeof fetchMore !== 'function') return;
     let page = null;
     try {
@@ -141,7 +141,9 @@ export default class Gallery extends Lightning.Component {
     } catch (error) {
       console.warn('Loading more hero items failed:', error?.message);
     }
-    const { sliderData } = this._props;
+    // Other hero items meanwhile (feed refresh, another vod type): their carousel started fresh
+    // with them, and this page isn't theirs
+    if (this._props.sliderData !== sliderData) return;
     const items = sliderData?.items || [];
     const newItems = items.slice(this._Bullets.items.length);
     const hasMore = page?.items?.length > 0;

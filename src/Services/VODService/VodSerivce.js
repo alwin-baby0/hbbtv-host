@@ -164,8 +164,12 @@ class VodService extends FetchingService {
   async fetchMoreItemsForHeroSection() {
     // Add a check for the previous fetch result
     if (this.#heroSectionItems && !this.#isLastFetchEmpty) {
+      const heroItems = this.#heroSectionItems;
       const nextPage = this.#heroSectionPage + 1;
       const heroSectionData = await this.#getHeroSection(nextPage);
+      // The hero items were replaced meanwhile (another vod type, resetData): this page belongs to
+      // the old list
+      if (this.#heroSectionItems !== heroItems) return null;
 
       // Check if heroSectionData is null, undefined, or has no items
       if (!heroSectionData || !heroSectionData.items || heroSectionData.items.length === 0) {
@@ -234,7 +238,14 @@ class VodService extends FetchingService {
    */
   resetData() {
     this.#state = { ...this.#initState };
+    this.#resetHeroSection();
+  }
+
+  // No hero items; the next ones load from page 1 again (each vod type has its own hero list)
+  #resetHeroSection() {
     this.#heroSectionItems = undefined;
+    this.#heroSectionPage = 1;
+    this.#isLastFetchEmpty = false;
   }
 
   /**
@@ -252,7 +263,7 @@ class VodService extends FetchingService {
         page: 1,
       })
     );
-    this.#heroSectionItems = undefined;
+    this.#resetHeroSection();
   }
 
   get heroSectionItems() {
