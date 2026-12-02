@@ -5,6 +5,7 @@ import ContinueWatchingCard from '../../components/CarouselCards/ContinueWatchin
 import ViewMoreCard from '../../components/CarouselCards/ViewMoreCard';
 import SportsEventCard from '../../components/CarouselCards/SportsEventCard';
 import EpisodeCard from '../../components/CarouselCards/EpisodeCard';
+import BannerRow from '../../components/BannerRow/BannerRow';
 import { toCardConfig } from './railItems';
 import {
   CARD_TYPES,
@@ -341,6 +342,25 @@ export const constructCarouselRail = (rail, index, isDetailsPlaylistAsset, railW
     },
   };
 };
+
+/**
+ * Whether a rail is a banner shown as a BannerRow (one image) instead of a HorizontalContainer with one
+ * BannerRailItem. Follows CAROUSEL_ENABLED, so switching the carousel off brings the old row back too.
+ */
+export const useBannerRow = (rail) =>
+  CAROUSEL_ENABLED && rail.railType === RAIL_TYPES.BANNER && rail.items?.length > 0;
+
+/**
+ * A BannerRow for a banner rail (useBannerRow(rail) must be true): the banner image as wedotv's
+ * bannerCard picks it.
+ * @param {object} rail parsed banner rail (items: [Banner])
+ * @param {number} index row index in its column
+ */
+export const constructBannerRow = (rail, index) => ({
+  type: BannerRow,
+  index,
+  props: { imageSrc: rail.items[0].getCtvPoster(1080) },
+});
 
 // Off: Gallery's hero row is a HorizontalContainer of HeroRailItems again (independent of
 // CAROUSEL_ENABLED, so the hero can be switched back on its own)

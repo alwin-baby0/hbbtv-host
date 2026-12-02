@@ -1,5 +1,5 @@
 import { railItemConstructor } from './railItems';
-import { constructCarouselRail, useCarousel } from './carouselRails';
+import { constructBannerRow, constructCarouselRail, useBannerRow, useCarousel } from './carouselRails';
 import HorizontalContainer from '../../components/HorizontalContainer/HorizontalContainer';
 import { EPGService } from '../../Services';
 import Empty from '../LiveTV/components/Empty';
@@ -67,6 +67,9 @@ const verticalIndexReset = () => {
 export const cronstructSingleLineRail = (rail, index, isDetailsPlaylistAsset) => {
   if (useCarousel(rail)) {
     return constructCarouselRail(rail, index, isDetailsPlaylistAsset, RAIL_WIDTHS[rail.railType] || 1500);
+  }
+  if (useBannerRow(rail)) {
+    return constructBannerRow(rail, index);
   }
 
   const {
