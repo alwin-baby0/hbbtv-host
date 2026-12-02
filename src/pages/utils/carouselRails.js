@@ -6,7 +6,7 @@ import ViewMoreCard from '../../components/CarouselCards/ViewMoreCard';
 import SportsEventCard from '../../components/CarouselCards/SportsEventCard';
 import EpisodeCard from '../../components/CarouselCards/EpisodeCard';
 import BannerRow from '../../components/BannerRow/BannerRow';
-import { toCardConfig } from './railItems';
+import { hasOwnCardBuilder, toCardConfig } from './railItems';
 import {
   CARD_TYPES,
   CARD_SIZES,
@@ -177,6 +177,18 @@ const CAROUSEL_CARDS = {
 // Rail types shown with the carousel; every other rail stays a HorizontalContainer
 const CAROUSEL_RAIL_TYPES = Object.keys(CAROUSEL_CARDS);
 
+/**
+ * A rail type wedotv has no card for (it shows poster cards), e.g. a Home row whose first item is a
+ * `video`, `show` or `trailer`: shown as a carousel row of poster cards. Not EPG rows (built per
+ * programme, not per item, see constructEPGS) and not types with a card of their own (search,
+ * category, live, hero, banner, ...), which stay as they are.
+ */
+const isUnknownRailType = (railType) =>
+  typeof railType === 'string' &&
+  railType !== RAIL_TYPES.EPGS &&
+  !CAROUSEL_RAIL_TYPES.includes(railType) &&
+  !hasOwnCardBuilder(railType);
+
 // Rail types whose card size doesn't follow their cardType. Playlist rows get cardType POSTER from
 // the parser, but wedotv's playlist card is 420 wide (415 image) and 255 high whatever the stripe's
 // poster_format; HorizontalContainer gets this from the cards themselves through flex.
@@ -228,11 +240,14 @@ const RAIL_SCREEN_LEFT = 120;
 /**
  * Whether a rail is shown with the carousel. Rails chunked into a grid (itemsPerRow, e.g. playlists'
  * collection pages) stay HorizontalContainers. Episode rows are never a grid: parseSeasonData sets
- * itemsPerRow to the API's page length, which a page never exceeds.
+ * itemsPerRow to the API's page length, which a page never exceeds. Rail types wedotv has no card for
+ * are carousel rows of poster cards (isUnknownRailType).
  */
 export const useCarousel = (rail) =>
   CAROUSEL_ENABLED &&
-  CAROUSEL_RAIL_TYPES.includes(rail.railType) &&
+  (CAROUSEL_RAIL_TYPES.includes(rail.railType) ||
+    // Poster cards need the items' orientation for their size
+    (isUnknownRailType(rail.railType) && !!rail.items?.[0]?.orientation)) &&
   (!rail.itemsPerRow || rail.railType === RAIL_TYPES.EPISODE) &&
   rail.items?.length > 0;
 
@@ -291,7 +306,8 @@ const getEndCount = (cardWidth, gap) => {
 export const constructCarouselRail = (rail, index, isDetailsPlaylistAsset, railWidth) => {
   const { items, railType, cardType = CARD_TYPES.POSTER, railTitle, railItemsOptions } = rail;
   const { cardWidth, cardHeight, gap } = CAROUSEL_CARD_SIZES[railType] || getRailCardSize(rail);
-  const cardFor = CAROUSEL_CARDS[railType];
+  // Unknown rail types (see isUnknownRailType): poster cards, as wedotv shows them
+  const cardFor = CAROUSEL_CARDS[railType] || posterRowCard;
   // Rows ending in View More must not wrap (View More would sit between the last and first item).
   // Episode rows don't wrap either: a season reads from the first to the last episode.
   const endsWithViewMore = items[items.length - 1]?.type === RAIL_TYPES.VIEW_MORE;

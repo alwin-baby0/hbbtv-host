@@ -380,3 +380,9 @@ const CARD_BUILDERS = {
   // Unknown rail types: poster cards, without the details-page check (as before)
   default: (railItem, index, options, cardType) => posterCard(railItem, index, options, cardType),
 };
+
+/**
+ * Whether wedotv has a card of its own for a rail type. Any other rail type is shown with poster
+ * cards (CARD_BUILDERS.default).
+ */
+export const hasOwnCardBuilder = (railType) => railType in CARD_BUILDERS;
