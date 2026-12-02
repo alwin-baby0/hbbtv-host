@@ -91,15 +91,17 @@ export default class EpgStore {
 
     try {
       if (channelId) {
-        // That channel first, then all the others (one request, not paged), as today's page does
+        // That channel first, then all the others page by page (`exclude` with paging: the API
+        // answers one page at a time, so a single request would leave out the rest)
         const [chosen, others] = await Promise.all([
           this.api.fetchChannels({ channel_id: channelId }),
-          this.api.fetchChannels({ exclude: channelId }),
+          this.api.fetchChannels(this._pageParams(list)),
         ]);
         const first = parseChannels(chosen).channels;
         const rest = parseChannels(others);
         this._addChannels(list, [...first, ...rest.channels]);
         list.hasMore = rest.hasMore;
+        list.page = 2;
       } else {
         const answer = parseChannels(await this.api.fetchChannels(this._pageParams(list)));
         this._addChannels(list, answer.channels);
@@ -139,6 +141,7 @@ export default class EpgStore {
   _pageParams(list) {
     return {
       ...(list.genre && { tags: list.genre }),
+      ...(list.channelId && { exclude: list.channelId }),
       page: list.page,
       limit: this.settings.pageSize,
     };

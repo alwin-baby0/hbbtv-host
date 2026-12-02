@@ -23,11 +23,11 @@ const makeApi = ({ total = 45 } = {}) => {
           entry: all.find((c) => String(c.id) === String(params.channel_id)),
         });
       }
-      if (params.exclude) {
-        const items = all.filter((c) => String(c.id) !== String(params.exclude));
-        return Promise.resolve({ entry: { items, has_more: false } });
-      }
-      const list = params.tags === 'even' ? all.filter((c) => c.id % 2 === 0) : all;
+      const list = params.exclude
+        ? all.filter((c) => String(c.id) !== String(params.exclude))
+        : params.tags === 'even'
+        ? all.filter((c) => c.id % 2 === 0)
+        : all;
       const start = (params.page - 1) * params.limit;
       const items = list.slice(start, start + params.limit);
       return Promise.resolve({ entry: { items, has_more: start + params.limit < list.length } });
@@ -106,13 +106,30 @@ describe('openList', () => {
     expect(store.channels()[0].id).toBe(2);
   });
 
-  it('a channel from Home: that channel first, then all others in one request', async () => {
+  it('a channel from Home: that channel first, then the others page by page (exclude)', async () => {
     expect(await store.openList({ channelId: '7' })).toBe('channel:7');
-    expect(server.calls.channels).toEqual([{ channel_id: '7' }, { exclude: '7' }]);
+    expect(server.calls.channels).toEqual([
+      { channel_id: '7' },
+      { exclude: '7', page: 1, limit: 20 },
+    ]);
     const ids = store.channels().map((c) => c.id);
     expect(ids[0]).toBe(7);
-    expect(ids).toHaveLength(45);
+    expect(ids).toHaveLength(21);
     expect(ids.filter((x) => x === 7)).toHaveLength(1);
+    expect(store.hasMoreChannels()).toBe(true);
+  });
+
+  it('a channel from Home: the next pages keep the exclude, until all channels are in', async () => {
+    await store.openList({ channelId: '7' });
+    store.ensureRows(15, 18); // near the end of the 21 channels
+    await flush();
+    expect(server.calls.channels[2]).toEqual({ exclude: '7', page: 2, limit: 20 });
+    store.ensureRows(35, 38);
+    await flush();
+    expect(server.calls.channels[3]).toEqual({ exclude: '7', page: 3, limit: 20 });
+    const ids = store.channels().map((c) => c.id);
+    expect(ids).toHaveLength(45);
+    expect(new Set(ids).size).toBe(45);
     expect(store.hasMoreChannels()).toBe(false);
   });
 
