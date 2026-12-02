@@ -10,8 +10,13 @@ import EPGTimeSlot from './components/EPGTimeSlot';
 import EPGContainer from '../../components/EPGContainer/EPGContainer';
 import { eventTrackPayload } from '../../utils/device';
 import colors from '../../../reskin/colors.json';
-import { EVENT_NAMES, ROUTES, TRANSLATIONS } from '../../constants/globalConstants';
+import { EVENT_NAMES, ROUTES, TRANSLATIONS, VIDEO_TYPES } from '../../constants/globalConstants';
 import { t, clamp, hideElementsAndCheckCmp } from '../../utils';
+import { Utils } from '@lightningjs/sdk';
+import EpgGrid from '../../components/EpgGrid/EpgGrid.js';
+import { IMG_PATH } from '../../constants/globalConstants';
+import { USE_NEW_GRID } from './gridSwitch';
+import { epgStore } from './epgStore';
 
 export default class LiveTV extends Lightning.Component {
   _props = {
@@ -123,8 +128,108 @@ export default class LiveTV extends Lightning.Component {
             },
           },
         },
+        // New grid (USE_NEW_GRID): logos at x 110, programmes at x 300, both from y 745
+        NewGrid: {
+          type: EpgGrid,
+          x: 110,
+          y: 745,
+          visible: false,
+        },
       },
     };
+  }
+
+  // New grid: a channel in the preview from the store's data, without the request today's preview
+  // makes for it (C1). The stream is switched only if it's another channel; the programme info comes
+  // from the loaded programmes (when the channel's programmes arrive later, then).
+  _previewChannel(channel, programme = epgStore.liveProgramme(channel.id)) {
+    this._previewChannelId = channel.id;
+    const player = this._LiveSectionPlayer;
+    if (!player._isPlayingTheSameChannel(channel.url)) player._updateChannel(channel.url);
+    if (this._unwaitPreview) this._unwaitPreview();
+    this._unwaitPreview = null;
+    if (programme) {
+      this._showPreviewInfo(channel, programme);
+      return;
+    }
+    // Programmes not loaded yet: fill the info when they are
+    this._unwaitPreview = epgStore.onChange((change) => {
+      if (!change.programmes.includes(channel.id)) return;
+      this._unwaitPreview();
+      this._unwaitPreview = null;
+      const live = epgStore.liveProgramme(channel.id);
+      if (live) this._showPreviewInfo(channel, live);
+    });
+  }
+
+  _showPreviewInfo(channel, programme) {
+    // When this programme ends, the next one's text (the stream goes on; nothing is fetched)
+    clearTimeout(this._previewEnd);
+    const untilEnd = programme.end - Date.now();
+    if (untilEnd > 0 && untilEnd < 24 * 60 * 60 * 1000) {
+      this._previewEnd = setTimeout(() => {
+        if (this._previewChannelId !== channel.id) return;
+        const next = epgStore.liveProgramme(channel.id);
+        if (next && next.id !== programme.id) this._showPreviewInfo(channel, next);
+      }, untilEnd + 1000);
+    }
+    this.$updateChannelInfo(
+      {
+        id: programme.id,
+        title: programme.title,
+        summary: programme.summary,
+        startTime: programme.start,
+        endTime: programme.end,
+      },
+      null,
+      channel.id
+    );
+  }
+
+  // New grid: focus stayed 500 ms on any programme: its channel goes to the preview (user, 2 Dec 2026;
+  // today only a live programme does). The preview plays the channel's live stream, so its text shows
+  // what is on now (the focused card shows its own title and time). The same channel isn't restarted.
+  $epgFocusSettled(channel) {
+    this._previewChannel(channel);
+  }
+
+  // New grid: Enter or click on a programme: the channel's live stream in the player (as today's card)
+  $epgSelect(channel) {
+    if (!channel.url) return;
+    VideoPlayer.close();
+    const hash = Router.getActiveHash();
+    setTimeout(() => {
+      this.fireAncestors('$unpunchHole');
+      if (hash === Router.getActiveHash()) {
+        Router.navigate(ROUTES.PLAYER, {
+          videoUrl: channel.url,
+          duration: 0,
+          videoType: VIDEO_TYPES.STREAM_NOW,
+          shouldSaveProgress: false,
+        });
+      }
+    }, 500);
+  }
+
+  // New grid: a genre (or ALL) from the categories. The store opens its channel list (programmes come
+  // from the cache; only channels not seen yet are fetched, the visible rows first); the grid starts
+  // fresh on it and the preview plays its first channel. Of quick successive choices only the last is
+  // applied.
+  async _switchGenre(value) {
+    const token = (this._genreToken = (this._genreToken || 0) + 1);
+    await epgStore.openList({ genre: value !== 'all' ? value : undefined });
+    if (token !== this._genreToken) return;
+    this._NewGrid.reset();
+    const channel = epgStore.channels()[0];
+    if (channel) this._previewChannel(channel);
+  }
+
+  // New grid: the mouse focused a card or logo: the page's focus goes to the grid
+  $epgHovered() {
+    if (this.focusedState === 'EPGS') return;
+    if (!Router.isNavigating()) Router.focusPage();
+    this._setState('EPGS');
+    this.focusedState = 'EPGS';
   }
 
   set props(props) {
@@ -133,6 +238,7 @@ export default class LiveTV extends Lightning.Component {
     this.fireAncestors('$setNavbarVisibility', true);
 
     eventTrackPayload(EVENT_NAMES.BROWSE_CHANNELS, 4);
+    if (USE_NEW_GRID) return;
     // filteredChannelsItems is null if the channel request returned nothing
     const focusedChannel = EPGService.filteredChannelsItems?.[
       this._Channels._focusedIndex !== -1 ? this._Channels._focusedIndex : 0
@@ -179,7 +285,9 @@ export default class LiveTV extends Lightning.Component {
     // Find the program's channel by its id, not by the focused row: the focus may have moved on
     // since the request, or that row may have no channel at its index
     const isProgramChannel = (channel) => String(channel.id) === String(channelId);
-    const channelImage =
+    const channelImage = USE_NEW_GRID
+      ? epgStore.channels().find(isProgramChannel) || epgStore.channel(channelId)
+      :
       // The shown list first: a category's channels need not be loaded in the "ALL" list
       EPGService.filteredChannelsItems?.find(isProgramChannel) ||
       EPGService.channelsItems?.find(isProgramChannel) ||
@@ -278,7 +386,40 @@ export default class LiveTV extends Lightning.Component {
   _firstEnable() {
     hideElementsAndCheckCmp()
     this.fireAncestors('$punchHoleTV');
-    this.$updateChannel({ ...EPGService.channelsItems[0], src: EPGService.channelsItems[0].url });
+    if (USE_NEW_GRID) {
+      // The old grid, logo column, ruler, now line and scroll bar give way to the new grid
+      this.tag('Channels').visible = false;
+      this._EPGChannels.visible = false;
+      this._NewGrid.patch({
+        visible: true,
+        props: {
+          assets: {
+            liveIcon: Utils.asset(IMG_PATH.PLAY_BTN_LIVE),
+            logoBackground: Utils.asset(IMG_PATH.LIVE_CHANNEL_BG),
+          },
+          nowLabel: t(TRANSLATIONS.NOW)?.toUpperCase(),
+          nowColor: Colors(colors.focusEpg).get(),
+          keysBlocked: () => !!(window.Didomi && window.didomiVisible),
+        },
+      });
+      // The page's own containers let the pointer reach the grid (Lightning only searches through
+      // elements with collision set)
+      this.tag('Wrapper').collision = 2;
+      // Browsers block video with sound until the user has clicked or pressed a key (TVs don't): a
+      // preview started on load (e.g. after a reload) stays paused. The first key or click on Live TV
+      // resumes it.
+      const resume = () => {
+        const video = document.querySelector('video');
+        if (video && video.paused && video.src && Router.getActiveHash()?.startsWith(ROUTES.LIVE)) {
+          VideoPlayer.play();
+        }
+      };
+      window.addEventListener('keydown', resume, true);
+      window.addEventListener('click', resume, true);
+      // The preview starts in _active (runs next), so the channel is fetched once
+    } else {
+      this.$updateChannel({ ...EPGService.channelsItems[0], src: EPGService.channelsItems[0].url });
+    }
     this._setState('Categories');
     this.focusedState = 'Categories';
 
@@ -308,6 +449,15 @@ export default class LiveTV extends Lightning.Component {
     this.fireAncestors('$setNavbarVisibility', true);
 
     eventTrackPayload(EVENT_NAMES.BROWSE_CHANNELS, 4);
+    if (USE_NEW_GRID) {
+      // Back from the player: the focused channel; otherwise the list's first one. Started after this
+      // activation: LiveTVPlayer's own _active (it runs after the page's) pauses the video, which would
+      // stop a stream opened now (today's preview starts later, after its request).
+      const channel = this._NewGrid.focusedChannel || epgStore.channels()[0];
+      clearTimeout(this._previewStart);
+      if (channel) this._previewStart = setTimeout(() => this._previewChannel(channel), 0);
+      return;
+    }
     // filteredChannelsItems is null if the channel request returned nothing
     const focusedChannel = EPGService.filteredChannelsItems?.[
       this._Channels._focusedIndex !== -1 ? this._Channels._focusedIndex : 0
@@ -431,6 +581,7 @@ export default class LiveTV extends Lightning.Component {
   }
 
   async $updateChannels(val) {
+    if (USE_NEW_GRID) return this._switchGenre(val.itemInfo.data.value);
     await EPGService.fetchCategoryType(
       val.itemInfo.data.value !== 'all' ? val.itemInfo.data.value : ''
     );
@@ -527,6 +678,10 @@ export default class LiveTV extends Lightning.Component {
     return this.tag('Channels');
   }
 
+  get _NewGrid() {
+    return this.tag('NewGrid');
+  }
+
   get _TimeSlot() {
     return this.tag('TimeSlot');
   }
@@ -572,6 +727,15 @@ export default class LiveTV extends Lightning.Component {
       },
 
       class Categories extends this {
+        // New grid: focus on the categories plays the list's first channel (user, 2 Dec 2026). Started
+        // a tick later: on page open this state starts before LiveTVPlayer's _active pauses the video.
+        $enter() {
+          if (!USE_NEW_GRID) return;
+          const channel = epgStore.channels()[0];
+          clearTimeout(this._previewStart);
+          if (channel) this._previewStart = setTimeout(() => this._previewChannel(channel), 0);
+        }
+
         _getFocused() {
           return this._Categories;
         }
@@ -591,7 +755,7 @@ export default class LiveTV extends Lightning.Component {
             return true;
           }
 
-          if (this._EPGData?.Items?.children?.length) {
+          if (USE_NEW_GRID ? this._NewGrid.canEnter() : this._EPGData?.Items?.children?.length) {
             this._setState('EPGS');
             this.focusedState = 'EPGS';
           }
@@ -601,11 +765,24 @@ export default class LiveTV extends Lightning.Component {
       class EPGS extends this {
         // Coming into the EPG from the categories or the channel list: land on the live program
         $enter() {
-          this._EPGData.focusLiveProgram();
+          if (USE_NEW_GRID) this._NewGrid.enter();
+          else this._EPGData.focusLiveProgram();
         }
 
         _getFocused() {
-          return this._EPGData;
+          return USE_NEW_GRID ? this._NewGrid : this._EPGData;
+        }
+
+        // New grid: Back moves focus to the categories, like Up from the first row (user, 2 Dec 2026);
+        // Back on the categories still goes Home (the page's _handleBack)
+        _handleBack(e) {
+          if (!USE_NEW_GRID) return super._handleBack(e);
+          if (window.Didomi && window.didomiVisible) {
+            return true;
+          }
+
+          this._setState('Categories');
+          this.focusedState = 'Categories';
         }
 
         _handleUp() {
