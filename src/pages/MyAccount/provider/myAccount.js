@@ -1,4 +1,4 @@
-import { AuthorizationService, UserService, VODS_PER_ROW } from '../../../Services';
+import { AuthorizationService, UserService } from '../../../Services';
 import { LOCAL_STORAGE_KEYS, RAIL_TYPES, TRANSLATIONS } from '../../../constants/globalConstants';
 import { parseVodUserContentData } from '../../../Models';
 import { clearRecentlyWatchedLocal, t } from '../../../utils';
@@ -27,10 +27,6 @@ export default async function (page) {
           railType: RAIL_TYPES.CONTINUE_WATCHING,
           entry: recentlyWatched.data.recently_watched,
         },
-        itemsPerRow:
-          recentlyWatched.data.recently_watched && recentlyWatched.data.recently_watched.length
-            ? recentlyWatched.data.recently_watched.length
-            : 0,
       })
     : undefined;
 
@@ -45,12 +41,6 @@ export default async function (page) {
           railType: RAIL_TYPES.FAVORITES,
           entry: favorites.data.favorites,
         },
-        itemsPerRow:
-          favorites.data.favorites && favorites.data.favorites.length
-            ? favorites.data.favorites.length > 12
-              ? VODS_PER_ROW
-              : favorites.data.favorites.length
-            : 0,
       })
     : undefined;
 

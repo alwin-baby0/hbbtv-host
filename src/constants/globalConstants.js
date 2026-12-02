@@ -298,7 +298,7 @@ export const CARD_SIZES = {
     landscape_height: 215,
     landscape_container_height: 185,
     landscape_image_width: 385,
-    landscape_image_height: 200,
+    landscape_image_height: 215,
     poster_image_width: 273,
     poster_image_height: 375,
   },

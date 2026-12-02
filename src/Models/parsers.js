@@ -234,7 +234,8 @@ export const parseCollectionData = ({ data }) => {
   };
 };
 
-export const parseVodUserContentData = ({ data, itemsPerRow = VODS_PER_ROW }) => {
+// One row (My Account's Continue Watching / Favorites): never chunked into a grid, so no itemsPerRow
+export const parseVodUserContentData = ({ data }) => {
   let railItems = data.entry?.map((item) => new SimpleRailItem(item));
   if (!railItems || railItems?.length === 0) return;
   if (railItems && railItems.length > VODS_PER_ROW) {
@@ -249,7 +250,6 @@ export const parseVodUserContentData = ({ data, itemsPerRow = VODS_PER_ROW }) =>
     railTitle: data.railTitle,
     cardType: CARD_TYPES.POSTER,
     items: railItems,
-    itemsPerRow: railItems && data.entry.length > VODS_PER_ROW ? VODS_PER_ROW + 1 : itemsPerRow,
   };
 };
 

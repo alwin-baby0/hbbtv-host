@@ -92,6 +92,13 @@ const continueWatchingRowCard = (item) => {
   };
 };
 
+// Favorites on My Account: a plain landscape poster at the Continue Watching card's size (385 × 215)
+const favoritesRowCard = (item) => {
+  const { width: w, height: h } = CARD_SIZES.CONTINUE_WATCHING;
+  if (isViewMore(item)) return { type: WedotvViewMoreCard, w, h, item };
+  return { type: WedotvPosterCard, w, h, item: { image: item.getLandscapePoster(IMAGE_SIZES.S).src } };
+};
+
 // Live Calendar ('sport_live'): wedotv's sports event card size (350 × 315), image as its
 // sportsLiveCard picks it; the badge shows the model's dateWithTime ("date: time" or the date)
 const sportsEventRowCard = (item) => {
@@ -155,6 +162,8 @@ const CAROUSEL_CARDS = {
   [RAIL_TYPES.SERIES]: posterRowCard,
   [RAIL_TYPES.CHANNEL]: posterRowCard,
   [RAIL_TYPES.CONTINUE_WATCHING]: continueWatchingRowCard,
+  // My Account's Favorites row
+  [RAIL_TYPES.FAVORITES]: favoritesRowCard,
   // Sports page: 'sport' rows (poster or landscape) and the Live Calendar
   [RAIL_TYPES.SPORT]: posterRowCard,
   [RAIL_TYPES.SPORT_LIVE]: sportsEventRowCard,
@@ -170,7 +179,17 @@ const CAROUSEL_RAIL_TYPES = Object.keys(CAROUSEL_CARDS);
 // Rail types whose card size doesn't follow their cardType. Playlist rows get cardType POSTER from
 // the parser, but wedotv's playlist card is 420 wide (415 image) and 255 high whatever the stripe's
 // poster_format; HorizontalContainer gets this from the cards themselves through flex.
+// Continue Watching and Favorites: wedotv's Continue Watching card (385 × 215). My Account's rows
+// come with cardType POSTER and items without an orientation, which has no poster size; Home's
+// Continue Watching row (POSTER, landscape) already gets 385 × 215.
+const userContentCardSize = {
+  cardWidth: CARD_SIZES.CONTINUE_WATCHING.width,
+  cardHeight: CARD_SIZES.CONTINUE_WATCHING.height,
+  gap: 20,
+};
 const CAROUSEL_CARD_SIZES = {
+  [RAIL_TYPES.CONTINUE_WATCHING]: userContentCardSize,
+  [RAIL_TYPES.FAVORITES]: userContentCardSize,
   [RAIL_TYPES.COLLECTION]: {
     cardWidth: 420,
     cardHeight: CARD_SIZES.COLLECTION.container_height,
@@ -206,9 +225,9 @@ const SCREEN_WIDTH = 1920;
 const RAIL_SCREEN_LEFT = 120;
 
 /**
- * Whether a rail is shown with the carousel. Rails chunked into a grid (itemsPerRow, e.g. Continue
- * Watching and Favorites on My Account) stay HorizontalContainers. Episode rows are never a grid:
- * parseSeasonData sets itemsPerRow to the API's page length, which a page never exceeds.
+ * Whether a rail is shown with the carousel. Rails chunked into a grid (itemsPerRow, e.g. playlists'
+ * collection pages) stay HorizontalContainers. Episode rows are never a grid: parseSeasonData sets
+ * itemsPerRow to the API's page length, which a page never exceeds.
  */
 export const useCarousel = (rail) =>
   CAROUSEL_ENABLED &&

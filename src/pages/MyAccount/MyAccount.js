@@ -1,5 +1,5 @@
 import { Lightning, Router, Utils } from '@lightningjs/sdk';
-import { AuthorizationService, UserService, VODS_PER_ROW } from '../../Services';
+import { AuthorizationService, UserService } from '../../Services';
 import qrcode from 'qrcode';
 import UserRecentlyWatched from './UserRecentlyWatched';
 import UserFavorites from './UserFavorites';
@@ -132,10 +132,6 @@ export default class MyAccount extends Lightning.Component {
           railType: RAIL_TYPES.CONTINUE_WATCHING,
           entry: recentlyWatched.data.recently_watched,
         },
-        itemsPerRow:
-          recentlyWatched.data.recently_watched && recentlyWatched.data.recently_watched.length
-            ? recentlyWatched.data.recently_watched.length
-            : 0,
       })
       : undefined;
 
@@ -150,12 +146,6 @@ export default class MyAccount extends Lightning.Component {
           railType: RAIL_TYPES.FAVORITES,
           entry: favorites.data.favorites,
         },
-        itemsPerRow:
-          favorites.data.favorites && favorites.data.favorites.length
-            ? favorites.data.favorites.length < VODS_PER_ROW
-              ? favorites.data.favorites.length
-              : VODS_PER_ROW
-            : 0,
       })
       : undefined;
 
