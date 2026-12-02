@@ -99,6 +99,8 @@ sequence([
     }
 
     await DidomiService.init();
+    // Didomi didn't load in time: start without it, the API ctx uses the consent stored last time
+    if (!DidomiService.isReady) return;
     const userNotice = window.Didomi.getConfig();
 
     let userConsent = await window.Didomi.getCurrentUserStatus();

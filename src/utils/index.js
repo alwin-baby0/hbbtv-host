@@ -33,6 +33,8 @@ export function hideElements() {
 
 export async function checkCMP() {
   await DidomiService.init();
+  // Didomi didn't load in time; if it arrives later, the next page's check shows the notice
+  if (!DidomiService.isReady) return;
   const userNotice = window.Didomi.getConfig();
 
   if (Router.getHistory().length) {
