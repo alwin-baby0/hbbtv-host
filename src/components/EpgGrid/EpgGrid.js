@@ -282,6 +282,9 @@ export default class EpgGrid extends Lightning.Component {
       viewHeight,
       verticalFocus,
       ...(now && { now }),
+      // The same origin as the window before (a reset, e.g. hours later): kept cards and ruler labels
+      // were placed from it and keep their x (a new origin would shift them all)
+      ...(this._grid && { origin: this._grid.origin }),
     });
   }
 
