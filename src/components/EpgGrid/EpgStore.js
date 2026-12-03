@@ -22,8 +22,11 @@ const DEFAULTS = {
   maxConcurrent: 4,
   /** Channels per page of a list */
   pageSize: 20,
-  /** Programmes older than this are fetched again when their row is in the window */
-  staleAfterMs: 60 * 60 * 1000,
+  /**
+   * Every this often (counted from the store's start) all programmes go stale together; each row is
+   * fetched again when it is next in the window
+   */
+  refreshEveryMs: 2 * 60 * 60 * 1000,
   /** A failed request is tried again after this, when its row is in the window */
   retryAfterMs: 30 * 1000,
 };
@@ -62,6 +65,7 @@ export default class EpgStore {
     this._listeners = new Set();
 
     this._timeRange = { start: Infinity, end: -Infinity };
+    this._startedAt = this.now();
   }
 
   // ---------------------------------------------------------------- lists
@@ -234,7 +238,7 @@ export default class EpgStore {
     this._pump();
   }
 
-  /** Marks every channel's programmes stale (the page's hourly refresh); rows refetch when in view */
+  /** Marks every channel's programmes stale now (besides the 2-hour refresh); rows refetch in view */
   markAllStale() {
     for (const entry of this._programmes.values()) {
       if (entry.status === 'loaded') entry.fetchedAt = -Infinity;
@@ -270,12 +274,14 @@ export default class EpgStore {
     }
   }
 
-  // Stale: older than staleAfterMs, or its programmes have run out since they were fetched (if they
-  // had already run out when fetched, only the age counts, so a channel without data isn't fetched on
-  // every call)
+  // Stale: fetched before the latest refresh mark (every refreshEveryMs from the store's start, so all
+  // channels together), or its programmes have run out since they were fetched (if they had already
+  // run out when fetched, only the refresh counts, so a channel without data isn't fetched on every call)
   _isStale(entry) {
     const now = this.now();
-    if (now - entry.fetchedAt >= this.settings.staleAfterMs) return true;
+    const every = this.settings.refreshEveryMs;
+    const lastMark = this._startedAt + Math.floor((now - this._startedAt) / every) * every;
+    if (entry.fetchedAt < lastMark) return true;
     return entry.lastEnd > entry.fetchedAt && now >= entry.lastEnd;
   }
 

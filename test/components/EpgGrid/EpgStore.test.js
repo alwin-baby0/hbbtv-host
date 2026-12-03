@@ -289,9 +289,9 @@ describe('cache, staleness and failures', () => {
     expect(server.calls.programmes.filter((id) => id === 1)).toHaveLength(1);
   });
 
-  it('refetches after 60 minutes, keeping the old programmes until the new ones arrive', async () => {
+  it('refetches at the 2-hour refresh, keeping the old programmes until the new ones arrive', async () => {
     await loadRow0({ from: 99, to: 110 });
-    clock += 59 * MIN;
+    clock += 119 * MIN;
     store.ensureRows(0, 0);
     await flush();
     expect(server.calls.programmes.filter((id) => id === 1)).toHaveLength(1);
@@ -306,6 +306,28 @@ describe('cache, staleness and failures', () => {
     await flush();
     runFrames();
     expect(store.programmes(1)).toHaveLength(3);
+  });
+
+  it('the refresh is for all channels together, however recently each was fetched', async () => {
+    store.ensureRows(0, 1);
+    await flush();
+    server.answer(1, { from: 99, to: 110 });
+    await flush();
+    clock += 90 * MIN; // channel 2 answered 1.5 h after channel 1
+    server.answer(2, { from: 99, to: 110 });
+    await flush();
+    await drain({ from: 99, to: 110 });
+
+    clock += 29 * MIN; // 1 h 59 min after the start
+    store.ensureRows(0, 1);
+    await flush();
+    expect(server.calls.programmes.filter((id) => id === 2)).toHaveLength(1);
+
+    clock += 2 * MIN; // past the 2-hour mark: both again
+    store.ensureRows(0, 1);
+    await flush();
+    expect(server.calls.programmes.filter((id) => id === 1)).toHaveLength(2);
+    expect(server.calls.programmes.filter((id) => id === 2)).toHaveLength(2);
   });
 
   it('refetches once the programmes have run out since they were fetched', async () => {

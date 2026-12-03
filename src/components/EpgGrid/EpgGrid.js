@@ -231,8 +231,9 @@ export default class EpgGrid extends Lightning.Component {
   }
 
   // Every tick (a minute): the now line, cards that went live or ended recoloured, and the visible
-  // rows checked against the store's stale rules (render → ensureRows; stale rows are fetched again,
-  // the rest of the grid when it comes into view). Replaces today's hourly full rebuild.
+  // rows checked against the store's stale rules in memory, no request unless stale (render →
+  // ensureRows): every 2 hours all programmes go stale; the visible rows are fetched again, the rest of
+  // the grid when it comes into view. Replaces today's hourly full rebuild.
   _startNowTimer() {
     if (this._nowTimer) clearInterval(this._nowTimer);
     this._nowTimer = setInterval(() => {
