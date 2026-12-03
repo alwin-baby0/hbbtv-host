@@ -62,7 +62,6 @@ export default class VerticalContainer extends Lightning.Component {
       });
     } else {
       this.patch({
-        ...(this.ref === 'Channels' && { h: 360 }),
         Title: undefined,
         ...(this._props.h && { h: this._props.h }),
       });
@@ -97,7 +96,7 @@ export default class VerticalContainer extends Lightning.Component {
       this._scrollPosition = 0;
     }
 
-    if ((!items || !items.length) && this.ref !== 'EPGData') {
+    if (!items || !items.length) {
       this.patch({
         h: 95,
         Items: { h: 0, visible: false },
@@ -125,33 +124,6 @@ export default class VerticalContainer extends Lightning.Component {
     return this.Items?.children?.[this._focusedIndex];
   }
 
-  throttle(func, limit) {
-    let inThrottle;
-    return function () {
-      const args = arguments;
-      const context = this;
-      if (!inThrottle) {
-        func.apply(context, args);
-        inThrottle = true;
-        setTimeout(() => (inThrottle = false), limit);
-      }
-    };
-  }
-
-  handleDownEPG = this.throttle(() => {
-    const { items } = this._props;
-
-    if (this._focusedIndex < items.length - 1) {
-      this._handleCarryFocus(this._focusedIndex, this._focusedIndex + 1);
-      this._reCalibrateScroll(this._focusedIndex, this._focusedIndex + 1);
-      this._focusedIndex += 1;
-      this.fireAncestors('$verticalContainerIndexChange', this._focusedIndex);
-    } else {
-      return false;
-    }
-    return true;
-  }, 250);
-
   _handleScroll(event) {
     if (window.Didomi && window.didomiVisible) {
       return true;
@@ -159,12 +131,7 @@ export default class VerticalContainer extends Lightning.Component {
 
     if (this.hasFocus()) {
       if (event.deltaY > 0) {
-        const { items } = this._props;
-        if (items && items[0]?.channelId) {
-          return this.handleDownEPG();
-        } else {
-          return this.handleDown();
-        }
+        return this.handleDown();
       } else if (event.deltaY < 0) {
         if (this._focusedIndex === 0) {
           this.fireAncestors('$setStateOnScroll', 'Hero');
@@ -192,12 +159,7 @@ export default class VerticalContainer extends Lightning.Component {
       return true;
     }
 
-    const { items } = this._props;
-    if (items && items[0]?.channelId) {
-      return this.handleDownEPG();
-    } else {
-      return this.handleDown();
-    }
+    return this.handleDown();
   }
 
   handleDown() {
@@ -222,20 +184,6 @@ export default class VerticalContainer extends Lightning.Component {
     }
     return true;
   }
-
-  handleUpEPG = this.throttle(() => {
-    const { items } = this._props;
-
-    if (this._focusedIndex > 0) {
-      this._handleCarryFocus(this._focusedIndex, this._focusedIndex - 1);
-      this._reCalibrateScroll(this._focusedIndex, this._focusedIndex - 1);
-      this._focusedIndex -= 1;
-      this.fireAncestors('$verticalContainerIndexChange', this._focusedIndex);
-    } else {
-      return false;
-    }
-    return true;
-  }, 250);
 
   handleUp() {
     if (this._focusedIndex > 0) {
@@ -265,16 +213,7 @@ export default class VerticalContainer extends Lightning.Component {
       return true;
     }
 
-    const { items } = this._props;
-    if (items && items[0]?.channelId) {
-      if (this._focusedIndex > 0) return this.handleUpEPG();
-      else {
-        this.fireAncestors('$verticalContainerIndexChange', this._focusedIndex);
-        return false;
-      }
-    } else {
-      return this.handleUp();
-    }
+    return this.handleUp();
   }
 
   _appendItems(items) {
@@ -328,13 +267,12 @@ export default class VerticalContainer extends Lightning.Component {
     const elementH = currentFocus.finalH;
 
     if (elementY < -this._scrollPosition) {
-      // paddingOffset is used to offset first item in each
-      // column from the start of the container in EPG-s
+      // paddingOffset keeps a little room above the focused row (none for the first row)
       const paddingOffset = newIndex !== 0 ? -50 : 0;
       this._scrollPosition = -elementY - paddingOffset;
     } else if (elementY + elementH > containerHeight - this._scrollPosition) {
       const offset =
-        this._props.page === ROUTES.HOME ? 120 : this._props.page === ROUTES.LIVE ? 170 : 20;
+        this._props.page === ROUTES.HOME ? 120 : 20;
       this._scrollPosition = -(elementY + elementH - containerHeight + offset);
     }
     // this.Items.setSmooth('y', this._scrollPosition, {

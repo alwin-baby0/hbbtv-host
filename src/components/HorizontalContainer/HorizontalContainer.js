@@ -1,18 +1,11 @@
 import Lightning from '@lightningjs/sdk/src/Lightning';
 import { clamp } from '../../utils/index';
 import { getClosestElementIndex } from '../../utils/focus';
-import { CARD_SIZES, CARD_TYPES, RAIL_TYPES } from '../../constants/globalConstants';
-
-// EPG grid scale (500px per hour), where the now line is placed, and the margin within which it
-// counts as visible. Same values as in EPGContainer.
-const EPG_PX_PER_MINUTE = 8.33;
-const EPG_NOW_X = 750;
-const EPG_NOW_MARGIN = 50;
+import { CARD_SIZES, CARD_TYPES } from '../../constants/globalConstants';
 
 export default class HorizontalContainer extends Lightning.Component {
   _props = {
     items: [],
-    paddingLeft: 0,
     disableScroll: false,
     parentState: null,
     wrap: false,
@@ -76,7 +69,7 @@ export default class HorizontalContainer extends Lightning.Component {
   /**
    * Focuses the card nearest to a card of another row (moving up or down keeps the position).
    * @param {Lightning.Element} card the focused card of the row focus comes from
-   * @param {Function} findClosest (container, card) => index; EPG passes its own
+   * @param {Function} findClosest (container, card) => index
    */
   focusNearestTo(card, findClosest = getClosestElementIndex) {
     this._setFocusedIndex(findClosest(this, card));
@@ -132,7 +125,7 @@ export default class HorizontalContainer extends Lightning.Component {
     const { items, railTitle, ...rest } = props;
     this._props = { ...this._props, ...rest };
 
-    const { cardType, targetIndex, wrap } = rest;
+    const { targetIndex, wrap } = rest;
 
     if (railTitle && railTitle !== '') {
       const { h } = rest;
@@ -156,7 +149,7 @@ export default class HorizontalContainer extends Lightning.Component {
     } else {
       this.patch({
         ...rest,
-        h: this._props.cardType !== CARD_TYPES.EPG_CARD_ITEM ? rest.h + 50 : rest.h,
+        h: rest.h + 50,
         Items: { h: rest.h },
       });
     }
@@ -180,16 +173,6 @@ export default class HorizontalContainer extends Lightning.Component {
         this._setFocusedIndex(targetIndex);
       } else {
         this._focusedIndex = items?.length > 0 ? 0 : -1;
-      }
-
-      if (cardType === CARD_TYPES.EPG_CARD_ITEM) {
-        this.Items.children[0].patch({
-          flex: {
-            paddingLeft: this._props.paddingLeft,
-          },
-        });
-
-        this._scrollPosition = this._props.paddingLeft + this.w || 0;
       }
     }
     this.stage.update();
@@ -227,31 +210,10 @@ export default class HorizontalContainer extends Lightning.Component {
       const elementX = currentFocus.finalX;
       const elementW = currentFocus.finalW;
 
-      // Live EPG program wider than the rail: the normal logic below would align its start or end
-      // with the rail edge, pushing the now line off screen. Keep the scroll while "now" is visible,
-      // otherwise put "now" where EPGContainer.setInitialOffset puts it.
-      // (A live card that fits uses the normal logic: showing the whole card shows "now" too.)
-      // Both outcomes are stable, so repeated calls (e.g. Lightning's own _focus) change nothing.
-      if (this._props.cardType === CARD_TYPES.EPG_CARD_ITEM && elementW > railWidth) {
-        const { startTime, endTime } = currentFocus._props || {};
-        const now = Date.now();
-        if (startTime <= now && now <= endTime) {
-          // The first item in a row is shifted by a (negative) flex paddingLeft
-          const cardLeft = elementX + (currentFocus.flex?._paddingLeft || 0) + this._scrollPosition;
-          const nowOnScreen = cardLeft + ((now - startTime) / 60000) * EPG_PX_PER_MINUTE;
-          if (nowOnScreen < EPG_NOW_MARGIN || nowOnScreen > railWidth - EPG_NOW_MARGIN) {
-            this._scrollPosition += EPG_NOW_X - nowOnScreen;
-            this.Items.smooth = { x: this._scrollPosition };
-          }
-          return;
-        }
-      }
-
       if (isChildLive && elementW > railWidth) {
         return;
       } else if (elementX < -this._scrollPosition) {
-        // paddingOffset is used to offset first item in each
-        // column from the start of the container in EPG-s
+        // paddingOffset keeps a little room left of the focused item (the first item: less)
         const paddingOffset = currentFocus.flex?._paddingLeft
           ? currentFocus.flex?._paddingLeft
           : this._focusedIndex !== 0
@@ -279,8 +241,6 @@ export default class HorizontalContainer extends Lightning.Component {
   }
 
   setCollision(collision) {
-    if (this._props.railType === RAIL_TYPES.EPGS) return;
-
     this.patch({
       collision,
     });
@@ -350,8 +310,7 @@ export default class HorizontalContainer extends Lightning.Component {
     }
     this._reCalibrateScroll();
     this.parent.parent.type &&
-      (this.parent.parent.type.name === 'VerticalContainer' ||
-        this.parent.parent.type.name === 'EPGContainer')
+      this.parent.parent.type.name === 'VerticalContainer'
       ? this.fireAncestors('$handleItemHover', this.parent.children.indexOf(this))
       : this.fireAncestors(
         '$handleStateHover',

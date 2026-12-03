@@ -7,7 +7,6 @@ export const IMAGE_SIZES = {
 
 export const CARD_TYPES = {
   POSTER: 'POSTER',
-  EPG_CARD_ITEM: 'EPG_CARD_ITEM',
   GALLERY_ITEM: 'GALLERY_ITEM',
   CATEGORY: 'CATEGORY',
   COLLECTION: 'COLLECTION',
@@ -110,7 +109,6 @@ export const RAIL_TYPES = {
   SEARCH: 'search',
   CATEGORY: 'category',
   LIVETV: 'live',
-  EPGS: 'epg-channel-programs',
   HERO: 'HeroRails',
   COLLECTION: 'playlist',
   USER_CONTENT: 'UserContent',
@@ -320,9 +318,6 @@ export const CARD_SIZES = {
   CATEGORY: {
     height: 75,
     width: 1740,
-  },
-  EPG_CARD_ITEM: {
-    height: 105,
   },
   HERO: {
     width: 385,
