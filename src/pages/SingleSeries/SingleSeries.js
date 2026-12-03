@@ -34,6 +34,7 @@ export default class SingleSeries extends Lightning.Component {
   constructor(context) {
     super(context);
     this.switchSeason = this.switchSeason.bind(this);
+    this._onSwitchSeason = (event) => this.switchSeason(event.detail.seasonId);
   }
 
   static _template() {
@@ -320,9 +321,15 @@ export default class SingleSeries extends Lightning.Component {
 
     this._setState('HeroSection');
 
-    window.addEventListener('switchS', (event) => {
-      this.switchSeason(event.detail.seasonId);
-    });
+    // Season tabs: one listener, only while this page is shown. _active runs again after the player,
+    // and a new page is made for every visit; a listener left behind kept the page alive and ran its
+    // season switch on every later tab press.
+    window.removeEventListener('switchS', this._onSwitchSeason);
+    window.addEventListener('switchS', this._onSwitchSeason);
+  }
+
+  _inactive() {
+    window.removeEventListener('switchS', this._onSwitchSeason);
   }
 
 
