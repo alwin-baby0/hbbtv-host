@@ -1,4 +1,5 @@
-import { Lightning, Router, Utils } from '@lightningjs/sdk';
+import { Colors, Lightning, Router, Utils } from '@lightningjs/sdk';
+import colors from '../../../reskin/colors.json';
 import VerticalContainer from '../../components/VerticalContainer/VerticalContainer';
 import GalleryItem from '../../components/GalleryItem/GalleryItem';
 import { DetailService, LoggingService, UserService } from '../../Services';
@@ -53,7 +54,8 @@ export default class SingleSeries extends Lightning.Component {
       Background: {
         w: 1920,
         h: 1080,
-        src: Utils.asset(IMG_PATH.BACKGROUND),
+        rect: true,
+        color: Colors(colors.pageBackground).get(),
       },
       SeriesWrapper: {
         h: 883,
