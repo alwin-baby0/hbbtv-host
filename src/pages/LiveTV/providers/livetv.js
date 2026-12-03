@@ -40,6 +40,10 @@ const openGrid = async (page, channelId) => {
   liveTV.timestamp = Date.now();
   await epgStore.openList({ channelId });
   page._Grid.reset();
+  // The reset grid has no focus: start on the categories (the page may still be in its grid state,
+  // e.g. back from the screensaver)
+  page._setState('Categories');
+  page.focusedState = 'Categories';
   page._Categories.props = {
     items: constructRails(channelGenres()),
     parentState: 'Categories',
