@@ -1,7 +1,6 @@
 import { railItemConstructor } from './railItems';
 import { constructBannerRow, constructCarouselRail, useBannerRow, useCarousel } from './carouselRails';
 import HorizontalContainer from '../../components/HorizontalContainer/HorizontalContainer';
-import { EPGService } from '../../Services';
 import Empty from '../LiveTV/components/Empty';
 import { CARD_TYPES, RAIL_TYPES, CARD_SIZES, ROUTES } from '../../constants/globalConstants';
 import { Registry } from '@lightningjs/sdk';
@@ -15,7 +14,6 @@ const RAIL_WIDTHS = {
   [RAIL_TYPES.SEARCH]: 1760,
   [RAIL_TYPES.CATEGORY]: 1740,
   [RAIL_TYPES.LIVETV]: 100,
-  [RAIL_TYPES.EPGS]: 1615,
   [RAIL_TYPES.SEARCH]: 1760,
   [RAIL_TYPES.COLLECTION]: 1760,
   [RAIL_TYPES.USER_CONTENT]: 1400,
@@ -39,8 +37,6 @@ export const constructRails = (rails, isDetailsPlaylistAsset) => {
       const items = rail.items;
       const itemsPerRow = rail.itemsPerRow;
 
-      Registry.addEventListener(window, 'verticalIndexReset', verticalIndexReset);
-
       if (itemsPerRow && items.length - 1 >= itemsPerRow) {
         const chunkedItems = chunkArray(items, itemsPerRow); // chunk the items into rows
 
@@ -63,6 +59,10 @@ const verticalIndexReset = () => {
   console.warn('verticalIndexReset');
   globalVerticalIndex = 0;
 };
+// Once, when the module loads (it was added for every rail on every constructRails call: the browser
+// ignored the repeats, but the Registry kept a copy of each). Through the Registry so closeApp removes
+// it: the HbbTV language switch loads the bundle again in the same page.
+Registry.addEventListener(window, 'verticalIndexReset', verticalIndexReset);
 
 export const cronstructSingleLineRail = (rail, index, isDetailsPlaylistAsset) => {
   if (useCarousel(rail)) {
@@ -80,33 +80,6 @@ export const cronstructSingleLineRail = (rail, index, isDetailsPlaylistAsset) =>
     railItemsOptions,
     ...rest
   } = rail;
-
-  let paddingLeft = 0;
-  let targetIndex = null;
-  if (railType === RAIL_TYPES.EPGS) {
-    const epgStartTime = EPGService.startTime;
-    const itemStartTime = items[0]?.startTime;
-
-    const now = new Date().getTime();
-
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i];
-      const itemStartTime = item.startTime;
-      const itemEndTime = item.endTime;
-
-      if (itemStartTime <= now && now <= itemEndTime) {
-        targetIndex = i;
-        break;
-      }
-    }
-
-    if (itemStartTime != null) {
-      const timeDifferenceMinutes = (epgStartTime - itemStartTime) / (1000 * 60);
-      paddingLeft = -timeDifferenceMinutes * 8.33;
-    } else {
-      console.error('items[0].startTime is undefined or null');
-    }
-  }
 
   const containerDimensions =
     railType === RAIL_TYPES.LIVETV
@@ -126,7 +99,7 @@ export const cronstructSingleLineRail = (rail, index, isDetailsPlaylistAsset) =>
     ...(railType !== RAIL_TYPES.BANNER && { collision: true }),
     ...rest,
     ...containerDimensions,
-    ...((railType === RAIL_TYPES.EPGS || index === 0) && { collision: true }),
+    ...(index === 0 && { collision: true }),
     index,
     props: {
       h:
@@ -147,9 +120,9 @@ export const cronstructSingleLineRail = (rail, index, isDetailsPlaylistAsset) =>
       railTitle: railTitle,
       railType,
       cardType: items[0]?.type === RAIL_TYPES.BANNER ? CARD_TYPES.BANNER : cardType,
-      ...((railType === RAIL_TYPES.EPGS ||
-        railType === RAIL_TYPES.CONTINUE_WATCHING ||
-        railType === RAIL_TYPES.FAVORITES) && { wrap: true }),
+      ...((railType === RAIL_TYPES.CONTINUE_WATCHING || railType === RAIL_TYPES.FAVORITES) && {
+        wrap: true,
+      }),
       items: railItemConstructor(
         items.length === 0 ? [{ type: Empty }] : items,
         railType,
@@ -157,8 +130,6 @@ export const cronstructSingleLineRail = (rail, index, isDetailsPlaylistAsset) =>
         cardType,
         isDetailsPlaylistAsset
       ),
-      paddingLeft,
-      targetIndex: targetIndex,
       index: index,
       ...(rail.page && { page: rail.page }),
       ...(rail.seasonId && { seasonId: rail.seasonId }),

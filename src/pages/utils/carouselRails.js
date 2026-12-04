@@ -179,13 +179,11 @@ const CAROUSEL_RAIL_TYPES = Object.keys(CAROUSEL_CARDS);
 
 /**
  * A rail type wedotv has no card for (it shows poster cards), e.g. a Home row whose first item is a
- * `video`, `show` or `trailer`: shown as a carousel row of poster cards. Not EPG rows (built per
- * programme, not per item, see constructEPGS) and not types with a card of their own (search,
- * category, live, hero, banner, ...), which stay as they are.
+ * `video`, `show` or `trailer`: shown as a carousel row of poster cards. Not types with a card of
+ * their own (search, category, live, hero, banner, ...), which stay as they are.
  */
 const isUnknownRailType = (railType) =>
   typeof railType === 'string' &&
-  railType !== RAIL_TYPES.EPGS &&
   !CAROUSEL_RAIL_TYPES.includes(railType) &&
   !hasOwnCardBuilder(railType);
 

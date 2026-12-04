@@ -12,7 +12,6 @@ import LandscapeRailItem from '../../components/RailItems/LandscapeRailItem';
 import PosterRailItem from '../../components/RailItems/PosterRailItem';
 import SportsEventsRailItem from '../../components/RailItems/SportsEventsRailItem';
 import CategoryPickerItem from '../../components/CategoryPickerItem/CategoryPickerItem';
-import EPGRailItems from '../../components/RailItems/EPGRailItems';
 import HeroRailItem from '../../components/RailItems/HeroRailItems';
 import CollectionRailItem from '../../components/RailItems/CollectionRailItem';
 import BannerRailItem from '../../components/RailItems/BannerRailItem';
@@ -22,9 +21,6 @@ import ViewMoreRailItem from '../../components/RailItems/ViewMoreRailItem';
 import { formatTimeHMS } from '../Player/utils';
 
 export const railItemConstructor = (railItems, railType, railItemsOptions, cardType, isDetailsPlaylistAsset) => {
-  // EPG rows aren't one card per item (see constructEPGS)
-  if (railType === RAIL_TYPES.EPGS) return constructEPGS(railItems, railItemsOptions, cardType);
-
   if (!(railType in CARD_BUILDERS)) {
     console.warn('unknown rail type:', railType, ', defaulting to simple rail items');
   }
@@ -99,31 +95,6 @@ const collectionCard = (railItem, index, railItemsOptions) => ({
     },
   },
 });
-
-const constructEPGS = (railItems, railItemsOptions, cardType) => {
-  let items = [];
-
-  items.push(
-    ...railItems.map((railItem, index) => {
-      const year = new Date(railItem.startTime).getFullYear();
-      const width = year < 2023 ? 12000 : railItem.getDuration() * 8.33;
-
-      return {
-        collision: true,
-        type: EPGRailItems,
-        w: width,
-        h: 95,
-        ...railItemsOptions,
-        props: {
-          ...railItem,
-          index,
-        },
-      };
-    })
-  );
-
-  return items;
-};
 
 // What Enter / click on a hero card does: open the item's page, or play it (trailer, live stream).
 // Used by the old hero card (heroCard) and the hero carousel (Gallery).

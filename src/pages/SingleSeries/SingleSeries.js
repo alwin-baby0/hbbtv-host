@@ -1,4 +1,5 @@
-import { Lightning, Router, Utils } from '@lightningjs/sdk';
+import { Colors, Lightning, Router, Utils } from '@lightningjs/sdk';
+import colors from '../../../reskin/colors.json';
 import VerticalContainer from '../../components/VerticalContainer/VerticalContainer';
 import GalleryItem from '../../components/GalleryItem/GalleryItem';
 import { DetailService, LoggingService, UserService } from '../../Services';
@@ -10,6 +11,7 @@ import {
   EVENT_NAMES,
   IMG_PATH,
   LOCAL_STORAGE_KEYS,
+  LOG_LEVEL,
   RAIL_TYPES,
   ROUTES,
   TRANSLATIONS,
@@ -33,6 +35,7 @@ export default class SingleSeries extends Lightning.Component {
   constructor(context) {
     super(context);
     this.switchSeason = this.switchSeason.bind(this);
+    this._onSwitchSeason = (event) => this.switchSeason(event.detail.seasonId);
   }
 
   static _template() {
@@ -53,7 +56,8 @@ export default class SingleSeries extends Lightning.Component {
       Background: {
         w: 1920,
         h: 1080,
-        src: Utils.asset(IMG_PATH.BACKGROUND),
+        rect: true,
+        color: Colors(colors.pageBackground).get(),
       },
       SeriesWrapper: {
         h: 883,
@@ -318,9 +322,15 @@ export default class SingleSeries extends Lightning.Component {
 
     this._setState('HeroSection');
 
-    window.addEventListener('switchS', (event) => {
-      this.switchSeason(event.detail.seasonId);
-    });
+    // Season tabs: one listener, only while this page is shown. _active runs again after the player,
+    // and a new page is made for every visit; a listener left behind kept the page alive and ran its
+    // season switch on every later tab press.
+    window.removeEventListener('switchS', this._onSwitchSeason);
+    window.addEventListener('switchS', this._onSwitchSeason);
+  }
+
+  _inactive() {
+    window.removeEventListener('switchS', this._onSwitchSeason);
   }
 
 

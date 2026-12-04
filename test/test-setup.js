@@ -9,6 +9,11 @@ fetchMock.enableMocks();
 
 jest.mock('src/utils/index', () => ({
   t: jest.fn(),
+  hideElements: jest.fn(),
+  hideElementsAndCheckCmp: jest.fn(),
+  capitalizeFirstLetter: jest.fn((str) =>
+    typeof str === 'string' && str.length ? str.charAt(0).toUpperCase() + str.slice(1) : str
+  ),
 }));
 
 // Mock VideoPlayer from @lightningjs/sdk

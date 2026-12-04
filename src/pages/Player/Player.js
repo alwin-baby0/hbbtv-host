@@ -23,7 +23,7 @@ import {
   TRANSLATIONS,
   VIDEO_TYPES,
 } from '../../constants/globalConstants';
-import { Lifecycle, Metrics } from '@firebolt-js/sdk';
+import { Metrics } from '@firebolt-js/sdk';
 import { removeLocalRecentlyWatched, t, updateLocalProgress } from '../../utils';
 
 const states = ['Controls', 'Subtitles', 'SkipButton', 'Back', 'SubtitlesButton'];
@@ -329,10 +329,6 @@ export default class Player extends Lightning.Component {
   }
 
   set params({ videoType, videoUrl, ssai, ...rest }) {
-    Lifecycle.listen('inactive', () => {
-      this._handleBack();
-    });
-
     this._Subtitles.patch({
       Title: {
         text: t(TRANSLATIONS.SUBTITLES),

@@ -24,6 +24,9 @@ export default class SidebarItem extends Lightning.Component {
         h: 60,
         rect: true,
         color: null,
+        // Shown only on the focused item: hidden, it costs no draw call (its rounded shader would
+        // otherwise be drawn for every item on every frame, transparent)
+        visible: false,
         shader: { type: Lightning.shaders.RoundedRectangle, radius: 14 },
         zIndex: 1,
       },
@@ -108,6 +111,7 @@ export default class SidebarItem extends Lightning.Component {
     const { icon } = this._props.data || {};
 
     this._FocusFill.color = Colors(colors.focus).get();
+    this._FocusFill.visible = true;
     this._Title.text.textColor = Colors(colors.white).get();
     this._Icon.color = Colors(colors.white).get();
 
@@ -129,6 +133,7 @@ export default class SidebarItem extends Lightning.Component {
   _unfocus() {
     this._props.isFocused = false;
     this._FocusFill.color = null;
+    this._FocusFill.visible = false;
 
     this._OuterStroke.patch({
       texture: null,

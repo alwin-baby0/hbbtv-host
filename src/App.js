@@ -5,7 +5,8 @@ import LoadingScreenComponent from './components/LoadingScreenComponent/LoadinSc
 import Dialog from './components/widgets/Dialog/Dialog';
 import { getDeviceType } from './utils/device';
 import { DetailService, DidomiService, InactivityService, UserService } from './Services';
-import { IMG_PATH, ROUTES, TRANSLATIONS } from './constants/globalConstants';
+import { ROUTES, TRANSLATIONS } from './constants/globalConstants';
+import colors from '../reskin/colors.json';
 import { Lifecycle, Metrics } from '@firebolt-js/sdk';
 import { logout, t } from './utils';
 import { unload } from './components/Player/HLS';
@@ -54,7 +55,8 @@ export default class App extends Router.App {
         w: 1920,
         h: 1080,
         zIndex: -900,
-        src: Utils.asset(IMG_PATH.BACKGROUND),
+        rect: true,
+        color: Colors(colors.pageBackground).get(),
       },
       Widgets: {
         Menu: {
@@ -126,6 +128,13 @@ export default class App extends Router.App {
       },
       this
     );
+
+    // The app went inactive (Firebolt): close the player if it is on screen. One listener for the
+    // session; the Player added one per playback and never removed it, which kept every Player alive
+    // and called back on all of them.
+    Lifecycle.listen('inactive', () => {
+      if (Router.getActiveHash() === ROUTES.PLAYER) Router.getActivePage()?._handleBack();
+    }).catch(() => {});
 
     window.addEventListener('online', () => this.handleOnline());
     window.addEventListener('offline', () => this.handleOffline());
@@ -223,7 +232,8 @@ export default class App extends Router.App {
         w: 1920,
         h: 1080,
         zIndex: -900,
-        src: Utils.asset(IMG_PATH.BACKGROUND),
+        rect: true,
+        color: Colors(colors.pageBackground).get(),
         shader: undefined,
       },
     });
@@ -252,7 +262,8 @@ export default class App extends Router.App {
           w: 1920,
           h: 1080,
           zIndex: -900,
-          src: Utils.asset(IMG_PATH.BACKGROUND),
+          rect: true,
+          color: Colors(colors.pageBackground).get(),
           shader: {
             type: Lightning.shaders.Hole,
             x: x,
