@@ -37,8 +37,6 @@ export const constructRails = (rails, isDetailsPlaylistAsset) => {
       const items = rail.items;
       const itemsPerRow = rail.itemsPerRow;
 
-      Registry.addEventListener(window, 'verticalIndexReset', verticalIndexReset);
-
       if (itemsPerRow && items.length - 1 >= itemsPerRow) {
         const chunkedItems = chunkArray(items, itemsPerRow); // chunk the items into rows
 
@@ -61,6 +59,10 @@ const verticalIndexReset = () => {
   console.warn('verticalIndexReset');
   globalVerticalIndex = 0;
 };
+// Once, when the module loads (it was added for every rail on every constructRails call: the browser
+// ignored the repeats, but the Registry kept a copy of each). Through the Registry so closeApp removes
+// it: the HbbTV language switch loads the bundle again in the same page.
+Registry.addEventListener(window, 'verticalIndexReset', verticalIndexReset);
 
 export const cronstructSingleLineRail = (rail, index, isDetailsPlaylistAsset) => {
   if (useCarousel(rail)) {
