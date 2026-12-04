@@ -31,15 +31,25 @@ export function hideElements() {
   if (window.enableRedButton) window.enableRedButton()
 }
 
+// The consent check runs once per launch: on the first page that opens (Home, or a deep-linked page),
+// not again on every page opened later. A launch right after a language switch (the app reloads with
+// LANGUAGE_SWITCHED set) counts as checked. Read when the app loads: pages remove the flag at startup.
+let cmpCheckedThisLaunch = (() => {
+  try {
+    return !!localStorage.getItem(LOCAL_STORAGE_KEYS.LANGUAGE_SWITCHED);
+  } catch (e) {
+    return false;
+  }
+})();
+
 export async function checkCMP() {
+  if (cmpCheckedThisLaunch) return;
   await DidomiService.init();
   // Didomi didn't load in time; if it arrives later, the next page's check shows the notice
   if (!DidomiService.isReady) return;
+  if (cmpCheckedThisLaunch) return; // another page's check finished while this one waited
+  cmpCheckedThisLaunch = true;
   const userNotice = window.Didomi.getConfig();
-
-  if (Router.getHistory().length) {
-    return;
-  }
 
   let userConsent = await window.Didomi.getCurrentUserStatus();
 
