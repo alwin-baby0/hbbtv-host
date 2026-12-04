@@ -249,14 +249,12 @@ export default class LiveTV extends Lightning.Component {
     return this.tag('Column.LiveSection.Player');
   }
 
+  // The mouse over the categories (they report their state name). Without a name there is no state
+  // to go to: the grid reports the mouse with $epgHovered.
   $handleStateHover(index, stateName = null) {
-    if (stateName) {
-      this._setState(stateName);
-      this.focusedState = stateName;
-      return;
-    }
-    this._setState(states[index]);
-    this.focusedState = states[index];
+    if (!stateName) return;
+    this._setState(stateName);
+    this.focusedState = stateName;
   }
 
   static _states() {
