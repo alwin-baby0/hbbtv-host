@@ -52,7 +52,12 @@ export default class LiveTV extends Lightning.Component {
   _previewChannel(channel, programme = epgStore.liveProgramme(channel.id)) {
     this._previewChannelId = channel.id;
     const player = this._LiveSectionPlayer;
-    if (!player._isPlayingTheSameChannel(channel.url)) player._updateChannel(channel.url);
+    // A new stream only for another channel: not when this one plays, or was already asked for and is
+    // still loading (or failed). Each restart rebuilds the hls.js player.
+    if (channel.url !== this._previewUrl && !player._isPlayingTheSameChannel(channel.url)) {
+      this._previewUrl = channel.url;
+      player._updateChannel(channel.url);
+    }
     if (this._unwaitPreview) this._unwaitPreview();
     this._unwaitPreview = null;
     if (programme) {
@@ -104,6 +109,7 @@ export default class LiveTV extends Lightning.Component {
   $epgSelect(channel) {
     if (!channel.url) return;
     VideoPlayer.close();
+    this._previewUrl = null;
     const hash = Router.getActiveHash();
     setTimeout(() => {
       this.fireAncestors('$unpunchHole');
@@ -202,6 +208,7 @@ export default class LiveTV extends Lightning.Component {
 
   _disable() {
     VideoPlayer.clear();
+    this._previewUrl = null;
   }
 
   _handleBack() {
@@ -215,6 +222,7 @@ export default class LiveTV extends Lightning.Component {
 
   _inactive() {
     this.fireAncestors('$unpunchHole');
+    this._previewUrl = null;
   }
 
   $updateChannels(val) {
@@ -254,12 +262,17 @@ export default class LiveTV extends Lightning.Component {
   static _states() {
     return [
       class Categories extends this {
-        // Focus on the categories plays the list's first channel. Started a tick later: on page open
-        // this state starts before LiveTVPlayer's _active pauses the video.
+        // Focus on the categories plays the list's first channel once it stays there (500 ms, as on
+        // the grid): passing through to a genre doesn't start a stream. On page open _active starts
+        // the preview sooner (this state starts before LiveTVPlayer's _active pauses the video).
         $enter() {
           const channel = epgStore.channels()[0];
           clearTimeout(this._previewStart);
-          if (channel) this._previewStart = setTimeout(() => this._previewChannel(channel), 0);
+          if (channel) this._previewStart = setTimeout(() => this._previewChannel(channel), 500);
+        }
+
+        $exit() {
+          clearTimeout(this._previewStart);
         }
 
         _getFocused() {
