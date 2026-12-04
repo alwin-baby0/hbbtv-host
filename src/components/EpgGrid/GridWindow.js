@@ -29,6 +29,9 @@ const DEFAULTS = {
   topOffset: 50, // a row scrolled in from the top sits this far down (not row 0)
   bottomOffset: 170, // a row scrolled in from the bottom: its bottom this far above the view's
   verticalFocus: 'live', // 'live' | 'time' (spec D2)
+  // 'edge': the rows scroll only when focus would leave the view (today's rule); 'fixed': from the 2nd
+  // row on, every Up / Down scrolls one row and focus stays on the 2nd row
+  verticalScroll: 'edge',
 };
 
 export default class GridWindow {
@@ -310,9 +313,14 @@ export default class GridWindow {
     }
   }
 
-  // Today's vertical rule (VerticalContainer._reCalibrateScroll with the Live page's offset)
+  // 'fixed': the focused row on the 2nd row of the view (the first row: at the top). 'edge': today's
+  // vertical rule (VerticalContainer._reCalibrateScroll with the Live page's offset)
   _scrollToRow(row) {
-    const { rowHeight, viewHeight, topOffset, bottomOffset } = this.settings;
+    const { rowHeight, viewHeight, topOffset, bottomOffset, verticalScroll } = this.settings;
+    if (verticalScroll === 'fixed') {
+      this.scrollY = Math.max(0, this.rowY(row) - this.rowY(1));
+      return;
+    }
     const top = this.rowY(row);
     if (top < this.scrollY) {
       this.scrollY = Math.max(0, top - (row !== 0 ? topOffset : 0));

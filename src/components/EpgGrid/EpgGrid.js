@@ -147,6 +147,8 @@ export default class EpgGrid extends Lightning.Component {
       viewHeight: 360,
       verticalFocus: 'live',
       verticalThrottleMs: 0, // Up / Down at most once per this in ms (0: off; today's grid uses 250, not needed: spec D3)
+      verticalScroll: 'edge', // GridWindow's: 'edge' (today's rule) | 'fixed' (focus stays on the 2nd row)
+      scrollLockMs: 0, // after an Up / Down that scrolled the rows, Up / Down do nothing this long (the slide is 200 ms; 0: off)
       cardCapacity: 200, // cards made before hidden ones are given to new programmes
       textsPerFrame: 3, // cards that get their texts per frame (each text is a canvas render + upload)
       assets: {}, // { liveIcon, logoBackground } image urls
@@ -167,6 +169,7 @@ export default class EpgGrid extends Lightning.Component {
     this._focusCard = null; // the card recoloured for focus
     this._overlay = null;
     this._lastVertical = -Infinity;
+    this._lastVerticalScroll = -Infinity;
     this._animated = false; // after the first key move, scroll changes slide
     this._needWidths = new Map(); // programme key -> width its text needs
     this._textQueue = new Set(); // cards and ruler labels waiting for their texts
@@ -271,7 +274,7 @@ export default class EpgGrid extends Lightning.Component {
   _makeWindow() {
     const store = this._store;
     this._channels = store.channels();
-    const { viewWidth, viewHeight, verticalFocus, now } = this._settings;
+    const { viewWidth, viewHeight, verticalFocus, verticalScroll, now } = this._settings;
     this._grid = new GridWindow({
       rowCount: () => this._channels.length,
       programmes: (row) => {
@@ -281,6 +284,7 @@ export default class EpgGrid extends Lightning.Component {
       viewWidth,
       viewHeight,
       verticalFocus,
+      verticalScroll,
       ...(now && { now }),
       // The same origin as the window before (a reset, e.g. hours later): kept cards and ruler labels
       // were placed from it and keep their x (a new origin would shift them all)
@@ -459,9 +463,12 @@ export default class EpgGrid extends Lightning.Component {
     if (this._settings.keysBlocked()) return true;
     if (vertical && verticalThrottleMs && time - this._lastVertical < verticalThrottleMs)
       return true;
+    const { scrollLockMs } = this._settings;
+    if (vertical && scrollLockMs && time - this._lastVerticalScroll < scrollLockMs) return true;
     const result = this._grid[direction]();
     if (!result.moved) return false;
     if (vertical) this._lastVertical = time;
+    if (vertical && result.scrolledY) this._lastVerticalScroll = time;
     this._animated = true;
     this._afterMove(result);
     return true;

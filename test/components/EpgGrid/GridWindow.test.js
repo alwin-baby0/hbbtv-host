@@ -217,6 +217,25 @@ describe('Up / Down, live mode (today)', () => {
     grid.up(); // row 0
     expect(grid.scrollY).toBe(0);
   });
+
+  it("'fixed': from the 2nd row on, every Up / Down scrolls one row, focus stays on the 2nd row", () => {
+    const grid = make(rowsOf(10), { verticalScroll: 'fixed' });
+    grid.enter();
+    expect(grid.scrollY).toBe(0);
+    expect(grid.down().scrolledY).toBe(false); // row 1: the 2nd row, no scroll
+    expect(grid.scrollY).toBe(0);
+    for (let row = 2; row <= 9; row++) {
+      expect(grid.down().scrolledY).toBe(true);
+      expect(grid.rowY(grid.focus.row) - grid.scrollY).toBe(105); // on the 2nd row
+    }
+    expect(grid.scrollY).toBe(8 * 105); // the last row on the 2nd row, space below
+    for (let row = 8; row >= 1; row--) {
+      expect(grid.up().scrolledY).toBe(true);
+      expect(grid.rowY(grid.focus.row) - grid.scrollY).toBe(105);
+    }
+    expect(grid.up().scrolledY).toBe(false); // row 0, at the top
+    expect(grid.scrollY).toBe(0);
+  });
 });
 
 describe('Up / Down, time mode', () => {

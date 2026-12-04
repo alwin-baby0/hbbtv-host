@@ -48,8 +48,15 @@ const openGrid = async (page, channelId) => {
     items: constructRails(channelGenres()),
     parentState: 'Categories',
   };
-  // Up / Down keep the time instead of jumping back to the live programme
-  page._Grid.props = { store: epgStore, verticalFocus: 'time' };
+  // Up / Down keep the time instead of jumping back to the live programme. Rows: focus stays on the 2nd
+  // row and every Up / Down scrolls one row; while that slide runs (150 of its 200 ms) Up / Down are
+  // ignored, which kept keys steadier on a slow TV.
+  page._Grid.props = {
+    store: epgStore,
+    verticalFocus: 'time',
+    verticalScroll: 'fixed',
+    scrollLockMs: 150,
+  };
 };
 
 export default async function (page, { cmpShown, channelId } = {}) {
