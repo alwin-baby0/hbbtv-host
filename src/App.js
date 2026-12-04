@@ -129,6 +129,13 @@ export default class App extends Router.App {
       this
     );
 
+    // The app went inactive (Firebolt): close the player if it is on screen. One listener for the
+    // session; the Player added one per playback and never removed it, which kept every Player alive
+    // and called back on all of them.
+    Lifecycle.listen('inactive', () => {
+      if (Router.getActiveHash() === ROUTES.PLAYER) Router.getActivePage()?._handleBack();
+    }).catch(() => {});
+
     window.addEventListener('online', () => this.handleOnline());
     window.addEventListener('offline', () => this.handleOffline());
 
