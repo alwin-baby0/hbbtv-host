@@ -466,7 +466,10 @@ export default class VodPreview extends Lightning.Component {
           const { fetchMoreStripes } = this._props;
 
           this.correctContainerSize();
-          if (fetchMoreStripes) {
+          // More rows only when focus is within 2 rows of the last loaded one (the service also skips
+          // the request while one is running or when all rows are loaded)
+          const nearEnd = index >= this._Column.Items.children.length - 2;
+          if (fetchMoreStripes && nearEnd) {
             const newStripes = await fetchMoreStripes(index);
             if (newStripes) {
               const rails = constructRails(newStripes, ROUTES.VOD).reduce((acc, rail) => {

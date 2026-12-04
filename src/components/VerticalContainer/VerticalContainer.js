@@ -119,8 +119,9 @@ export default class VerticalContainer extends Lightning.Component {
     }
   }
 
+  // $verticalContainerIndexChange is fired where the row changes (Down, Up, Back, hover), not here:
+  // Lightning calls _getFocused on every focus update, so pages ran their row handlers many times per key
   _getFocused() {
-    this.fireAncestors('$verticalContainerIndexChange', this._focusedIndex);
     return this.Items?.children?.[this._focusedIndex];
   }
 

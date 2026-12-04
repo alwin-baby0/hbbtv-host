@@ -191,6 +191,25 @@ class VodService extends FetchingService {
   async fetchMoreStripes() {
     const state = this.#getCurrentState();
     const BATCH_SIZE = 2;
+    // One request batch at a time, and none once all rows are loaded
+    const vodType = this.#vodType;
+    if (this.#loadingStripes[vodType] || !this.hasMoreStripes) return null;
+    this.#loadingStripes[vodType] = true;
+    try {
+      return await this.#fetchStripes(state, BATCH_SIZE);
+    } finally {
+      this.#loadingStripes[vodType] = false;
+    }
+  }
+
+  /** True while more rows can be fetched for the current VOD type */
+  get hasMoreStripes() {
+    return this.#getCurrentState().pointer < 25;
+  }
+
+  #loadingStripes = {};
+
+  async #fetchStripes(state, BATCH_SIZE) {
 
     const rows = [];
 
