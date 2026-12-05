@@ -3,7 +3,7 @@ import { LOG_LEVEL, TRANSLATIONS } from '../constants/globalConstants';
 import { t } from '../utils';
 import { getDeviceInfo, getDeviceType } from '../utils/device';
 import { LoggingService } from '../Services/index.js';
-import { imageBySize } from '../utils/imageSize';
+import { heroBackgroundSize, imageBySize } from '../utils/imageSize';
 
 class GalleryItem {
   constructor(data = {}) {
@@ -130,30 +130,25 @@ class GalleryItem {
     );
   }
 
-  preloadImages(size) {
-    const imageUrls = [
-      this.getThumbnailImage(size).src,
-      this.getLandscapePoster(size).src,
-      this.getPortraitPoster(size).src,
-    ];
-
-    imageUrls.forEach((url) => {
-      try {
-        const urlObj = new URL(url);
-        const image = new Image();
-        image.src = urlObj.toString();
-      } catch {
-        const deviceInfo = getDeviceInfo();
-        LoggingService.postLog(LOG_LEVEL.ERROR, deviceInfo, {
-          message: 'Error parsing image',
-          error,
-        });
-        const deviceType = getDeviceType();
-        deviceType === 'metrological' &&
-          Metrics.error(Metrics.ErrorType.MEDIA, '400', 'Error parsing image', true);
-        // skip
-      }
-    });
+  // Downloads the hero background ahead (the landscape image at the size the hero shows), so the
+  // background is already cached when the hero moves to this item. Other images aren't preloaded:
+  // the hero doesn't show them, or shows them at another size.
+  preloadImages() {
+    const url = this.getLandscapePoster(heroBackgroundSize())?.src;
+    if (!url) return;
+    try {
+      const image = new Image();
+      image.src = new URL(url).toString();
+    } catch (error) {
+      const deviceInfo = getDeviceInfo();
+      LoggingService.postLog(LOG_LEVEL.ERROR, deviceInfo, {
+        message: 'Error parsing image',
+        error,
+      });
+      const deviceType = getDeviceType();
+      deviceType === 'metrological' &&
+        Metrics.error(Metrics.ErrorType.MEDIA, '400', 'Error parsing image', true);
+    }
   }
 
   // The image in the size asked for (a height: '180' ... '1080'; see utils/imageSize), else the

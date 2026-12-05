@@ -1,9 +1,6 @@
 // This class is used as generic class for:
 // Home, Search, Movies, Series, Sports screens rails
-import { Metrics } from '@firebolt-js/sdk';
-import { ROUTES, RAIL_TYPES, LOG_LEVEL } from '../constants/globalConstants';
-import { getDeviceInfo, getDeviceType } from '../utils/device';
-import { LoggingService } from '../Services/index.js';
+import { ROUTES, RAIL_TYPES } from '../constants/globalConstants';
 import { imageBySize } from '../utils/imageSize';
 
 class SimpleRailItem {
@@ -106,32 +103,6 @@ class SimpleRailItem {
     if (Array.isArray(images)) {
       this.channelImages = images[0];
     }
-  }
-
-  preloadImages(size) {
-    const imageUrls = [
-      this.getThumbnailImage(size)?.src,
-      this.getLandscapePoster(size)?.src,
-      this.getPortraitPoster(size)?.src,
-    ];
-
-    imageUrls.forEach((url) => {
-      try {
-        const urlObj = new URL(url);
-        const image = new Image();
-        image.src = urlObj.toString();
-      } catch {
-        const deviceInfo = getDeviceInfo();
-        LoggingService.postLog(LOG_LEVEL.ERROR, deviceInfo, {
-          message: 'Error parsing image',
-          error,
-        });
-        const deviceType = getDeviceType();
-        deviceType === 'metrological' &&
-          Metrics.error(Metrics.ErrorType.MEDIA, '400', 'Error parsing image', true);
-        // skip
-      }
-    });
   }
 
   // The image in the size asked for (a height: '180' ... '1080'; see utils/imageSize), else the

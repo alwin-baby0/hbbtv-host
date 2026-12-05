@@ -5,7 +5,6 @@ import { parseHomePageHeroSection, parseHomePageRailData } from '../../Models/pa
 import {
   API_METHODS,
   API_URLS,
-  IMAGE_SIZES,
   LOCAL_STORAGE_KEYS,
 } from '../../constants/globalConstants';
 
@@ -36,7 +35,7 @@ class HomePageService extends FetchingService {
       const galleryItems = await this.#getHomePageHeroSection();
       // preload gallry items
       if (galleryItems?.items) {
-        galleryItems.items.forEach((item) => item.preloadImages(IMAGE_SIZES.S));
+        galleryItems.items.forEach((item) => item.preloadImages());
         this.#heroSectionItems = galleryItems;
       }
     }

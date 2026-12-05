@@ -12,7 +12,6 @@ import {
   API_METHODS,
   API_URLS,
   VOD_PREVIEW_TYPES,
-  IMAGE_SIZES,
   LOCAL_STORAGE_KEYS,
   TRANSLATIONS,
   RAIL_TYPES,
@@ -85,7 +84,7 @@ class VodService extends FetchingService {
       const galleryItems = await this.#getHeroSection();
       // preload gallry items
       if (galleryItems?.items) {
-        galleryItems.items.forEach((item) => item.preloadImages(IMAGE_SIZES.S));
+        galleryItems.items.forEach((item) => item.preloadImages());
         this.#heroSectionItems = galleryItems;
       }
     }
