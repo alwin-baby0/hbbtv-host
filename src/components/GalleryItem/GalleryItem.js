@@ -12,6 +12,22 @@ import {
 } from '../../constants/globalConstants';
 import { t } from '../../utils';
 
+// The hero's dark overlay: five plain rectangles with corner colours, drawn by Lightning's default
+// shader on its shared 1x1 white texture (no texture of their own). They match the old 1920x1080
+// overlay.png (an 8.3 MB texture, kept permanently), whose three fades are linear: left dark to x 355
+// and clear by 905; top clear by 153; bottom from 692, dark by 885.
+const OVERLAY_DARK = 0xff1c1c24;
+const OVERLAY_CLEAR = 0x001c1c24;
+const overlayLook = () => ({
+  w: 1920,
+  h: 1082,
+  LeftSolid: { rect: true, x: 0, w: 355, h: 1082, color: OVERLAY_DARK },
+  LeftFade: { rect: true, x: 355, w: 550, h: 1082, colorLeft: OVERLAY_DARK, colorRight: OVERLAY_CLEAR },
+  TopFade: { rect: true, x: 0, w: 1920, h: 153, colorTop: OVERLAY_DARK, colorBottom: OVERLAY_CLEAR },
+  BottomFade: { rect: true, x: 0, y: 692, w: 1920, h: 193, colorTop: OVERLAY_CLEAR, colorBottom: OVERLAY_DARK },
+  BottomSolid: { rect: true, x: 0, y: 885, w: 1920, h: 197, color: OVERLAY_DARK },
+});
+
 export default class GalleryItem extends Lightning.Component {
   _props = {
     enabled: true,
@@ -427,14 +443,6 @@ export default class GalleryItem extends Lightning.Component {
     };
   }
 
-  _init() {
-    const gradientOverlay = this.tag('GradientOverlay')
-    const gradientOverlayTxLoadedHandler = () => {
-      if (gradientOverlay?.texture?.source) gradientOverlay.texture.source.permanent = true;
-    }
-    gradientOverlay.on('txLoaded', gradientOverlayTxLoadedHandler)
-  }
-
   set props(props) {
     this._Info.visible = true;
     this._Spinner.visible = false;
@@ -709,7 +717,7 @@ export default class GalleryItem extends Lightning.Component {
         y: bgY,
       },
       GradientOverlay: {
-        texture: Lightning.Tools.getSvgTexture(Utils.asset(IMG_PATH.GRADIENT_SVG), 1920, 1082),
+        ...overlayLook(),
         y: bgY,
       },
       Info: {
