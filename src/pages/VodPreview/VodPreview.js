@@ -1,25 +1,59 @@
 import { Lightning, Router } from '@lightningjs/sdk';
-import VerticalContainer from '../../components/VerticalContainer/VerticalContainer';
 import VodContentContainer from '../../components/VodContentContainer/VodContentContainer';
-import Gallery from '../../components/Gallery/Gallery';
 import { constructRails } from '../utils';
 import { eventTrackPayload } from '../../utils/device';
 import {
   EVENT_NAMES,
   ROUTES,
   VOD_PREVIEW_TYPES,
-  CONTENT_TYPE,
   RAIL_TYPES,
   LOCAL_STORAGE_KEYS,
 } from '../../constants/globalConstants';
 import { railItemConstructor } from '../utils/railItems';
 import { HERO_CAROUSEL_ENABLED } from '../utils/carouselRails';
+import { HERO_BG_Y, heroSection, navbarSpacer, railSections, selectRailItem } from '../utils/pageSections';
 import { hideElementsAndCheckCmp } from '../../utils/index';
 import { lastFeedRefreshBoundary, msToNextFeedRefresh } from '../../utils/feedRefresh';
 import { VodService } from '../../Services';
+import PageScroller from '../../components/PageScroller/PageScroller';
 import onVodPage from './provider/onVodPage';
 
-const states = ['VodContentContainer', 'VodContainer'];
+// Movies, Series and Sports (one page, by vodType) as one page scroller: the hero, the category
+// buttons (genres), then the rails. Up / Down moves between them and slides the page so the focused
+// one sits at the same line, a slice of the one above still visible (see PageScroller / PageLayout).
+
+// Rails start 90 px from the left edge, as before
+const RAIL_X = 90;
+// The category buttons: VodContentContainer draws them 150 px down; the section starts at the buttons
+// (75 high) and keeps some space below
+const CATEGORIES_CONTENT_Y = -150;
+const CATEGORIES_SECTION_HEIGHT = 130;
+
+// The category buttons as a page section: VodContentContainer, moved up so the section starts at them
+class CategoriesSection extends Lightning.Component {
+  static _template() {
+    return {
+      w: 1920,
+      h: CATEGORIES_SECTION_HEIGHT,
+      // The mouse looks inside for the buttons (they report it with $handleStateHover)
+      collision: 2,
+      Content: { type: VodContentContainer, y: CATEGORIES_CONTENT_Y, collision: 2 },
+    };
+  }
+
+  /** The VodContentContainer, for the page to set its props */
+  get content() {
+    return this.tag('Content');
+  }
+
+  // Keys go to the buttons
+  _getFocused() {
+    return this.tag('Content');
+  }
+}
+
+// The page sections for a list of rail templates
+const vodRails = (templates) => railSections(templates, RAIL_X);
 
 export default class VodPreview extends Lightning.Component {
   _props = {
@@ -30,39 +64,27 @@ export default class VodPreview extends Lightning.Component {
   _reloadTimeout = null;
   _feedFetchedAt = 0;
   _refreshingFeed = false;
+  _hasHero = false;
+  _categoriesIndex = -1; // the category buttons' section (-1: the page has none)
 
   static _template() {
     return {
-      collision: true,
-      HeroSection: {
-        x: 0,
-        y: 150,
-        w: 1920,
-        h: 650,
-        collision: true,
-        type: Gallery,
-      },
-      VodContentContainer: {
-        type: VodContentContainer,
-        zIndex: 2,
-        y: 820,
-      },
-      VodContainer: {
-        zIndex: 2,
-        x: 90,
-        y: 980,
-        w: 1760,
-        h: 670,
-        Column: {
-          h: 795,
-          w: 1740,
-          collision: true,
-          type: VerticalContainer,
-        },
-      },
+      // The mouse looks inside the page (Lightning only searches through elements with collision set)
+      collision: 2,
+      Scroller: { type: PageScroller },
     };
   }
 
+  get _Scroller() {
+    return this.tag('Scroller');
+  }
+
+  // The hero's Gallery (null when the feed has no hero)
+  get _HeroSection() {
+    return this._hasHero ? this._Scroller.tag('Sections').children[0]?.gallery : null;
+  }
+
+  // Back on the page: the feed refreshes if a refresh time passed while it was hidden
   _active() {
     // A refresh boundary passed while this page was hidden -> refresh on return.
     if (this._feedFetchedAt < lastFeedRefreshBoundary()) {
@@ -71,6 +93,7 @@ export default class VodPreview extends Lightning.Component {
     this._scheduleFeedRefresh();
   }
 
+  // Leaving the page: no refresh timer while it's hidden
   _inactive() {
     clearTimeout(this._reloadTimeout);
     this._reloadTimeout = null;
@@ -91,7 +114,7 @@ export default class VodPreview extends Lightning.Component {
 
   // Refetches the feed in place (no location.reload): clears the service cache for all vod types and
   // the props' vodType guard, then re-runs the route's data provider, which sets this.props.
-  // If nothing comes back, the previous content is restored.
+  // If nothing comes back, the previous content is restored. The page starts again at the top.
   async refreshFeed() {
     if (this._refreshingFeed) return;
     this._refreshingFeed = true;
@@ -109,7 +132,6 @@ export default class VodPreview extends Lightning.Component {
       this._props = { ...this._props, vodType: undefined };
       this.props = previousProps;
     } finally {
-      // Rebuilding the rows removed the focused elements; recompute the focus path.
       this._refocus();
       this._refreshingFeed = false;
     }
@@ -124,22 +146,10 @@ export default class VodPreview extends Lightning.Component {
     hideElementsAndCheckCmp()
   }
 
-  get _HeroSection() {
-    return this.tag('HeroSection');
-  }
-
-  get _VodContainer() {
-    return this.tag('VodContainer');
-  }
-
-  get _VodContentContainer() {
-    return this.tag('VodContentContainer');
-  }
-
-  get _Column() {
-    return this.tag('VodContainer.Column');
-  }
-
+  /**
+   * The feed for a vod type: the hero (sliderData), the category buttons (content) and the rails
+   * (items). The page is rebuilt (and starts at the top) only when the vod type changes.
+   */
   set props(props) {
     const { vodType } = props;
 
@@ -147,340 +157,126 @@ export default class VodPreview extends Lightning.Component {
     if (vodType === VOD_PREVIEW_TYPES.SERIES) eventTrackPayload(EVENT_NAMES.BROWSE_SERIES, 2);
     if (vodType === VOD_PREVIEW_TYPES.SPORTS) eventTrackPayload(EVENT_NAMES.BROWSE_SPORTS, 3);
 
-    if (vodType === VOD_PREVIEW_TYPES.SPORTS) {
-      this._Column.patch({ y: 100 });
-    } else {
-      this._Column.patch({ y: 50 });
-    }
+    if (this._props.vodType === vodType) return;
 
-    if (this._props.vodType !== vodType) {
-      this._feedFetchedAt = Date.now();
-      this._props = { ...this._props, ...props };
-      const { content, items, sliderData } = this._props;
+    this._feedFetchedAt = Date.now();
+    this._props = { ...this._props, ...props };
+    const { content, items, sliderData } = this._props;
 
-      if (sliderData) {
-        this._HeroSection.patch({
-          visible: true,
-          props: {
-            sliderData,
-            parentState: 'Hero',
-            scrollDownState: 'VodContentContainer',
-            bgY: -150,
-            // The hero carousel loads the next page of hero items itself (Gallery's $carouselLoadMore)
-            fetchMore: () => this._props.fetchMoreHeroStripes(),
-          },
-        });
-      } else {
-        this.patch({
-          HeroSection: undefined,
-        });
-      }
+    this._hasHero = !!sliderData;
+    const hasCategories = !!content?.items?.length;
+    const sections = [
+      sliderData ? heroSection() : navbarSpacer(),
+      ...(hasCategories ? [{ kind: 'categories', height: CATEGORIES_SECTION_HEIGHT, template: { type: CategoriesSection } }] : []),
+      ...vodRails(items),
+    ];
+    this._categoriesIndex = hasCategories ? 1 : -1;
 
-      this._VodContentContainer.props = { ...content, parentState: 'VodContentContainer' };
-      this._Column.props = {
-        items,
-        parentState: 'VodContainer',
-        page:
-          this._props.vodType === VOD_PREVIEW_TYPES.MOVIES
-            ? ROUTES.MOVIES
-            : this._props.vodType === VOD_PREVIEW_TYPES.SERIES
-              ? ROUTES.SERIES
-              : ROUTES.SPORTS,
+    this._Scroller.setup({
+      sections,
+      keysBlocked: () => !!(window.Didomi && window.didomiVisible),
+      onFocus: (index, section, result) => this._sectionFocused(result),
+      loadMore: () => this._loadMoreRails(),
+    });
+
+    if (sliderData) {
+      this._HeroSection.props = {
+        sliderData,
+        parentState: 'Hero',
+        scrollDownState: 'VodContentContainer',
+        bgY: HERO_BG_Y,
+        // The hero carousel loads the next page of hero items itself (Gallery's $carouselLoadMore)
+        fetchMore: () => this._props.fetchMoreHeroStripes(),
       };
-      if (sliderData) {
-        this._setState('Hero');
-      } else {
-        this._setState('VodContentContainer');
-      }
     }
+    if (hasCategories) {
+      this._Scroller.tag('Sections').children[1].content.props = {
+        ...content,
+        parentState: 'VodContentContainer',
+      };
+    }
+    this.fireAncestors('$setNavbarVisibility', this._firstFocused());
+    this._refocus();
   }
 
-  $handleStateHover(index, stateName = null) {
-    if (stateName) {
-      this._setState(stateName);
-      return;
-    }
-    this._setState(states[index]);
+  // Focus moved to another section: the navbar shows only while the first section has focus
+  _sectionFocused(result) {
+    this.fireAncestors('$setNavbarVisibility', result.first);
   }
 
-  calculateContentOffset(contentType) {
-    switch (contentType) {
-      case CONTENT_TYPE.CATEGORIES:
-        return 200;
-      case CONTENT_TYPE.EMPTY:
-      default:
-        return 80;
-    }
+  // Near the last rail: the next stripes as page sections (the service asks once at a time and stops
+  // when all rows are loaded)
+  async _loadMoreRails() {
+    const newStripes = await this._props.fetchMoreStripes();
+    return newStripes ? vodRails(constructRails(newStripes, ROUTES.VOD)) : null;
   }
 
-  $setStateOnScroll(nextState) {
-    if (this._props.sliderData) {
-      this._setState(nextState);
-    } else if (!Router.isNavigating()) {
-      Router.focusWidget('Menu');
-    }
+  // True while the first section (the hero, or the category buttons without a hero) has focus
+  _firstFocused() {
+    return this._Scroller.isFirstSection(this._Scroller.focusIndex);
   }
 
-  _handleBack() {
+  // Keys go to the scroller (Up / Down) and through it to the focused section
+  _getFocused() {
+    return this._Scroller;
+  }
+
+  // Up from the first section (the scroller didn't take it): the navbar
+  _handleUp() {
+    if (window.Didomi && window.didomiVisible) return true;
+    if (!Router.isNavigating()) Router.focusWidget(ROUTES.MENU_WIDGET);
+    return true;
+  }
+
+  // Back: from any section to the first one; on the first one, Home
+  _handleBack(e) {
     if (window.Didomi && window.didomiVisible) {
       return true;
     }
 
+    if (!this._firstFocused()) {
+      if (Router.isNavigating()) return;
+      e?.preventDefault?.();
+      this._Scroller.focusSection(this._Scroller.firstIndex);
+      return true;
+    }
     Router.setHistory([]);
     Router.navigate(ROUTES.HOME);
   }
 
-  static _states() {
-    return [
-      class Hero extends this {
-        _getFocused() {
-          this.fireAncestors('$setNavbarVisibility', true);
-          return this._HeroSection;
-        }
+  // The mouse over the hero ('Hero') or the category buttons ('VodContentContainer'): focus that
+  // section. The page doesn't move for the buttons (the scroller's rule for the mouse), unless they're
+  // the first section.
+  $handleStateHover(index, stateName = null) {
+    if (stateName === 'Hero' && this._hasHero) {
+      this._Scroller.focusSection(this._Scroller.firstIndex);
+    } else if (stateName === 'VodContentContainer' && this._categoriesIndex >= 0) {
+      const keepScroll = !this._Scroller.isFirstSection(this._categoriesIndex);
+      this._Scroller.focusSection(this._categoriesIndex, { keepScroll });
+    }
+  }
 
-        $enter() {
-          this.fireAncestors('$setNavbarVisibility', true);
+  // The hero's mouse wheel (Gallery sends its scrollDownState): down to the next section
+  $setStateOnScroll() {
+    if (this._firstFocused()) this._Scroller._handleDown();
+  }
 
-          this.patch({
-            HeroSection: {
-              y: 150,
-            },
-            VodContentContainer: {
-              y: 820,
-            },
-            VodContainer: {
-              Column: {
-                y: 20,
-              },
-            },
-          });
+  // Enter or click on a rail's card: the card's action, with the request loader while it runs
+  $railItemSelected(rail, item, index) {
+    selectRailItem(this, rail, item, index);
+  }
 
-          this.tag('VodContainer').setSmooth('y', 1080)
-        }
-
-        _handleUp() {
-          if (window.Didomi && window.didomiVisible) {
-            return true;
-          }
-
-          if (!Router.isNavigating()) {
-            Router.focusWidget(ROUTES.MENU_WIDGET);
-          }
-        }
-
-        _handleDown() {
-          if (window.Didomi && window.didomiVisible) {
-            return true;
-          }
-
-          this._setState('VodContentContainer');
-        }
-
-        // The old hero row: more hero items once its last card is focused (the hero carousel loads
-        // them in Gallery)
-        async $horizontalContainerIndexChange(index) {
-          if (HERO_CAROUSEL_ENABLED) return;
-          if (this._HeroSection._Bullets.Items.children.length - 1 === index) {
-            const newRails = await this._props.fetchMoreHeroStripes();
-            if (newRails && newRails?.items?.length > 0) {
-              const parsedItems = railItemConstructor(newRails.items, RAIL_TYPES.HERO, {});
-              this._HeroSection._Bullets._appendItems(parsedItems);
-            }
-          }
-        }
-      },
-      class VodContentContainer extends this {
-        _getFocused() {
-          return this._VodContentContainer;
-        }
-
-        _active() {
-          this._VodContainer.patch({
-            y: this.calculateContentOffset(this._VodContentContainer.contentType),
-            h: 1920,
-            Column: {
-              y: 20,
-            },
-          });
-          this._props.vodType === VOD_PREVIEW_TYPES.SPORTS &&
-            this._VodContentContainer.patch({
-              y: 0,
-            });
-        }
-
-        $enter() {
-          this.fireAncestors('$setNavbarVisibility', true);
-
-          if (this._Column.Items.children.length > 0) {
-            this._Column.Items.children[this._Column._focusedIndex]._unfocus();
-          }
-          if (this._VodContentContainer.contentType === CONTENT_TYPE.EMPTY) {
-            this._setState('VodContentContainer');
-          }
-
-          this.patch({
-            HeroSection: {
-              y: -980,
-            },
-            VodContentContainer: {
-              y: 0,
-            },
-            VodContainer: {
-              h: 1920,
-              Column: {
-                y: 20,
-              },
-            },
-          });
-          this._VodContainer.setSmooth('y', this.calculateContentOffset(this._VodContentContainer.contentType))
-        }
-
-        _enable() {
-          this.fireAncestors('$setNavbarVisibility', true);
-        }
-
-        _handleBack(e) {
-          if (window.Didomi && window.didomiVisible) {
-            return true;
-          }
-
-          if (Router.isNavigating()) {
-            return;
-          }
-          e.preventDefault();
-          this._setState('Hero');
-        }
-
-        _handleUp() {
-          if (window.Didomi && window.didomiVisible) {
-            return true;
-          }
-
-          if (this._props.sliderData) {
-            this._setState('Hero');
-          } else if (!Router.isNavigating()) {
-            Router.focusWidget(ROUTES.MENU_WIDGET);
-          }
-        }
-
-        _handleDown() {
-          if (window.Didomi && window.didomiVisible) {
-            return true;
-          }
-
-          if (this._Column.Items.children.length > 0) {
-            this._setState('VodContainer');
-          }
-        }
-      },
-      class VodContainer extends this {
-        $enter() {
-          this.correctContainerSize();
-
-          this._HeroSection.patch({
-            props: {
-              bgY: 0,
-            },
-          });
-        }
-
-        $exit() {
-          this._HeroSection.patch({
-            props: {
-              bgY: -150,
-            },
-          });
-        }
-
-        correctContainerSize() {
-          if (this._Column._focusedIndex === 0) {
-            this.patch({
-              VodContentContainer: {
-                y: 0,
-              },
-              VodContainer: {
-                y: this.calculateContentOffset(this._VodContentContainer.contentType),
-                h: 1920,
-                Column: {
-                  y: 20,
-                },
-              },
-            });
-
-            this.fireAncestors('$setNavbarVisibility', true);
-          }
-          if (this._Column._focusedIndex >= 1) {
-            this.patch({
-              VodContentContainer: {
-                y: -700,
-              },
-              VodContainer: {
-                y: 0,
-                h: 1080,
-                Column: {
-                  y: 150,
-                },
-              },
-            });
-
-            this.fireAncestors('$setNavbarVisibility', false);
-          }
-        }
-
-        _enable() {
-          this.correctContainerSize();
-        }
-
-        _getFocused() {
-          return this._Column;
-        }
-
-        _handleBack(e) {
-          if (window.Didomi && window.didomiVisible) {
-            return true;
-          }
-
-          if (Router.isNavigating()) {
-            return;
-          }
-          e.preventDefault();
-          this._setState('Hero');
-        }
-
-        _handleUp() {
-          if (window.Didomi && window.didomiVisible) {
-            return true;
-          }
-
-          if (
-            this._VodContentContainer.contentType === CONTENT_TYPE.EMPTY &&
-            !Router.isNavigating()
-          ) {
-            Router.focusWidget(ROUTES.MENU_WIDGET);
-          } else {
-            this._setState('VodContentContainer');
-          }
-        }
-
-        async $verticalContainerIndexChange(index) {
-          const { fetchMoreStripes } = this._props;
-
-          this.correctContainerSize();
-          // More rows only when focus is within 2 rows of the last loaded one (the service also skips
-          // the request while one is running or when all rows are loaded)
-          const nearEnd = index >= this._Column.Items.children.length - 2;
-          if (fetchMoreStripes && nearEnd) {
-            const newStripes = await fetchMoreStripes(index);
-            if (newStripes) {
-              const rails = constructRails(newStripes, ROUTES.VOD).reduce((acc, rail) => {
-                acc.push(rail);
-                return acc;
-              }, []);
-              rails && this._Column._appendItems(rails);
-            }
-          }
-        }
-      },
-    ];
+  // The old hero row (HERO_CAROUSEL_ENABLED off): more hero items once its last card is focused
+  async $horizontalContainerIndexChange(index) {
+    if (HERO_CAROUSEL_ENABLED) return;
+    const gallery = this._HeroSection;
+    if (!gallery) return;
+    if (gallery._Bullets.Items.children.length - 1 === index) {
+      const newRails = await this._props.fetchMoreHeroStripes();
+      if (newRails && newRails?.items?.length > 0) {
+        const parsedItems = railItemConstructor(newRails.items, RAIL_TYPES.HERO, {});
+        gallery._Bullets._appendItems(parsedItems);
+      }
+    }
   }
 }
