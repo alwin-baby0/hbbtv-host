@@ -186,7 +186,7 @@ const episodeCard = (railItem, index, railItemsOptions) => ({
     itemDescription: railItem.description,
     durationString: railItem.durationString,
     year: railItem.year,
-    imageSrc: railItem?.getThumbnailImage?.(IMAGE_SIZES.M).src,
+    imageSrc: railItem?.getThumbnailImage?.('180').src,
     index,
     // Returns the request, so the card can show a loader until it's done
     callback: () => {

@@ -7,6 +7,7 @@ import SportsEventCard from '../../components/CarouselCards/SportsEventCard';
 import EpisodeCard from '../../components/CarouselCards/EpisodeCard';
 import BannerRow from '../../components/BannerRow/BannerRow';
 import { hasOwnCardBuilder, toCardConfig } from './railItems';
+import { fitImageSize } from '../../utils/imageSize';
 import {
   CARD_TYPES,
   CARD_SIZES,
@@ -63,10 +64,20 @@ const posterImageSize = (orientation) =>
     : { w: CARD_SIZES.POSTER.poster_image_width, h: CARD_SIZES.POSTER.poster_image_height };
 
 // Image as wedotv's posterCard picks it (railItems.js)
+// The image sizes the cards load: just enough for the card on this screen (utils/imageSize), at most
+// the 360 they loaded before. Episode cards keep the 180 thumbnail they always had. Functions: the
+// screen size is read when the first rail is built, after startup.
+const LANDSCAPE_SIZE = () => fitImageSize(CARD_SIZES.POSTER.landscape_image_height, IMAGE_SIZES.S);
+const PORTRAIT_SIZE = () => fitImageSize(CARD_SIZES.POSTER.poster_image_height, IMAGE_SIZES.S);
+const WIDE_CARD_SIZE = () => fitImageSize(CARD_SIZES.CONTINUE_WATCHING.image_height, IMAGE_SIZES.S);
+const PLAYLIST_SIZE = () => fitImageSize(CARD_SIZES.COLLECTION.image_height, IMAGE_SIZES.S);
+const HERO_CARD_SIZE = () => fitImageSize(CARD_SIZES.HERO.image_height, IMAGE_SIZES.S);
+const EPISODE_SIZE = () => fitImageSize(CARD_SIZES.LANDSCAPE.image_height, '180');
+
 const posterImage = (item) =>
   item.orientation === 'landscape'
-    ? item.getLandscapePoster(IMAGE_SIZES.S).src
-    : item.getPortraitPoster(IMAGE_SIZES.S).src;
+    ? item.getLandscapePoster(LANDSCAPE_SIZE()).src
+    : item.getPortraitPoster(PORTRAIT_SIZE()).src;
 
 const isViewMore = (item) => item.type === RAIL_TYPES.VIEW_MORE;
 
@@ -86,7 +97,7 @@ const continueWatchingRowCard = (item) => {
     w,
     h,
     item: {
-      image: item.getLandscapePoster(IMAGE_SIZES.S).src,
+      image: item.getLandscapePoster(WIDE_CARD_SIZE()).src,
       duration: item.duration,
       progress: { position: item.position },
     },
@@ -97,7 +108,7 @@ const continueWatchingRowCard = (item) => {
 const favoritesRowCard = (item) => {
   const { width: w, height: h } = CARD_SIZES.CONTINUE_WATCHING;
   if (isViewMore(item)) return { type: WedotvViewMoreCard, w, h, item };
-  return { type: WedotvPosterCard, w, h, item: { image: item.getLandscapePoster(IMAGE_SIZES.S).src } };
+  return { type: WedotvPosterCard, w, h, item: { image: item.getLandscapePoster(WIDE_CARD_SIZE()).src } };
 };
 
 // Live Calendar ('sport_live'): wedotv's sports event card size (350 × 315), image as its
@@ -119,7 +130,7 @@ const episodeRowCard = (item) => ({
   w: CARD_SIZES.LANDSCAPE.width,
   h: CARD_SIZES.LANDSCAPE.container_height,
   item: {
-    image: item.getThumbnailImage?.(IMAGE_SIZES.M).src,
+    image: item.getThumbnailImage?.(EPISODE_SIZE()).src,
     title: item.title,
     season: item.seasonNumber,
     episode: item.episodeNumber,
@@ -140,7 +151,7 @@ const playlistRowCard = (item) => {
     type: WedotvPosterCard,
     w,
     h,
-    item: { image: item.getLandscapePoster?.(IMAGE_SIZES.S)?.src || '' },
+    item: { image: item.getLandscapePoster?.(PLAYLIST_SIZE())?.src || '' },
   };
 };
 
@@ -150,7 +161,7 @@ const heroRowCard = (item) => ({
   type: WedotvPosterCard,
   w: CARD_SIZES.HERO.image_width,
   h: CARD_SIZES.HERO.image_height,
-  item: { image: item.getLandscapePoster(IMAGE_SIZES.S)?.src || '' },
+  item: { image: item.getLandscapePoster(HERO_CARD_SIZE())?.src || '' },
 });
 
 /**

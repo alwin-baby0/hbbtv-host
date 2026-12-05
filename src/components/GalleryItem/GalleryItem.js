@@ -8,9 +8,9 @@ import {
   ROUTES,
   TRANSLATIONS,
   VIDEO_TYPES,
-  IMAGE_SIZES,
 } from '../../constants/globalConstants';
 import { t } from '../../utils';
+import { heroBackgroundSize } from '../../utils/imageSize';
 
 // The hero's dark overlay: five plain rectangles with corner colours, drawn by Lightning's default
 // shader on its shared 1x1 white texture (no texture of their own). They match the old 1920x1080
@@ -698,11 +698,11 @@ export default class GalleryItem extends Lightning.Component {
 
     const bgImageSrc = () => {
       let src;
-      if (isDeeplinkEpisode && galleryItem.getThumbnailImage(IMAGE_SIZES.XL)?.src) {
-        src = galleryItem.getThumbnailImage(IMAGE_SIZES.XL)?.src;
+      if (isDeeplinkEpisode && galleryItem.getThumbnailImage(heroBackgroundSize())?.src) {
+        src = galleryItem.getThumbnailImage(heroBackgroundSize())?.src;
         return src;
-      } else if (galleryItem.getLandscapePoster(IMAGE_SIZES.XL)?.src) {
-        src = galleryItem.getLandscapePoster(IMAGE_SIZES.XL)?.src;
+      } else if (galleryItem.getLandscapePoster(heroBackgroundSize())?.src) {
+        src = galleryItem.getLandscapePoster(heroBackgroundSize())?.src;
         return src;
       } else if (fallbackImage) {
         return fallbackImage;
