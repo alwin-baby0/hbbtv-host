@@ -1,8 +1,8 @@
 import { Lightning, VideoPlayer, Registry, Router } from '@lightningjs/sdk';
 import GalleryItem from '../GalleryItem/GalleryItem';
+import { heroBackgroundSize } from '../../utils/imageSize';
 import HorizontalContainer from '../HorizontalContainer/HorizontalContainer';
 import { Carousel } from '../Carousel';
-import { IMAGE_SIZES } from '../../constants/globalConstants';
 import { railItemConstructor, heroSelect, heroTrailerUrl } from '../../pages/utils/railItems';
 import { HERO_CAROUSEL_ENABLED, heroCarouselProps } from '../../pages/utils/carouselRails';
 import { loader, unloader } from '../Player/HLS';
@@ -250,7 +250,7 @@ export default class Gallery extends Lightning.Component {
       visible: true,
       w: 1570,
       h: 883,
-      src: sliderData.items[index].getLandscapePoster(IMAGE_SIZES.S)?.src,
+      src: sliderData.items[index].getLandscapePoster(heroBackgroundSize())?.src,
       alpha: 1,
     });
   }

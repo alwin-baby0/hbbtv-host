@@ -4,6 +4,7 @@ import { Metrics } from '@firebolt-js/sdk';
 import { ROUTES, RAIL_TYPES, LOG_LEVEL } from '../constants/globalConstants';
 import { getDeviceInfo, getDeviceType } from '../utils/device';
 import { LoggingService } from '../Services/index.js';
+import { imageBySize } from '../utils/imageSize';
 
 class SimpleRailItem {
   constructor(data) {
@@ -133,25 +134,22 @@ class SimpleRailItem {
     });
   }
 
+  // The image in the size asked for (a height: '180' ... '1080'; see utils/imageSize), else the
+  // nearest larger one; items without images (channels) give their logo
   getThumbnailImage(size) {
-    const thumbnail = this.thumbnails.find((thumbnail) => thumbnail.key.includes(size));
-    return thumbnail
-      ? this.thumbnails[0]
-      : { key: 'applicaster_logo', src: this.channelImages?.applicaster_logo };
+    return imageBySize(this.thumbnails, size) || this._logo();
   }
 
   getLandscapePoster(size) {
-    const poster = this.landscapePosters.find((poster) => poster.key.includes(size));
-    return poster
-      ? this.landscapePosters[2]
-      : { key: 'applicaster_logo', src: this.channelImages?.applicaster_logo };
+    return imageBySize(this.landscapePosters, size) || this._logo();
   }
 
   getPortraitPoster(size) {
-    const poster = this.portraitPosters.find((poster) => poster.key.includes(size));
-    return poster
-      ? this.portraitPosters[2]
-      : { key: 'applicaster_logo', src: this.channelImages?.applicaster_logo };
+    return imageBySize(this.portraitPosters, size) || this._logo();
+  }
+
+  _logo() {
+    return { key: 'applicaster_logo', src: this.channelImages?.applicaster_logo };
   }
 }
 

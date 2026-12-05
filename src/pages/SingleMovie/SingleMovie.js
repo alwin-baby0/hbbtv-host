@@ -9,7 +9,6 @@ import {
   LOCAL_STORAGE_KEYS,
   ROUTES,
   TRANSLATIONS,
-  IMAGE_SIZES,
   LOG_LEVEL,
 } from '../../constants/globalConstants';
 import VerticalContainer from '../../components/VerticalContainer/VerticalContainer';
@@ -18,6 +17,7 @@ import colors from '../../../reskin/colors.json';
 import { capitalizeFirstLetter, hideElementsAndCheckCmp } from '../../utils';
 import { Metrics } from '@firebolt-js/sdk';
 import { t } from '../../utils';
+import { pageBackgroundSize } from '../../utils/imageSize';
 
 const states = ['Buttons', 'ContinueBtn', 'BackButton'];
 
@@ -443,7 +443,7 @@ export default class SingleMovie extends Lightning.Component {
           texture: Lightning.Tools.getSvgTexture(Utils.asset(IMG_PATH.GRADIENT_SVG), 1920, 1080),
         },
         Image: {
-          src: movie.getLandscapePoster(IMAGE_SIZES.XL)?.src,
+          src: movie.getLandscapePoster(pageBackgroundSize())?.src,
         },
         Card: {
           Info: {

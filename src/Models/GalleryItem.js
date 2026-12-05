@@ -3,6 +3,7 @@ import { LOG_LEVEL, TRANSLATIONS } from '../constants/globalConstants';
 import { t } from '../utils';
 import { getDeviceInfo, getDeviceType } from '../utils/device';
 import { LoggingService } from '../Services/index.js';
+import { imageBySize } from '../utils/imageSize';
 
 class GalleryItem {
   constructor(data = {}) {
@@ -155,8 +156,10 @@ class GalleryItem {
     });
   }
 
+  // The image in the size asked for (a height: '180' ... '1080'; see utils/imageSize), else the
+  // nearest larger one; without a size, the largest
   getThumbnailImage(size) {
-    const thumbnail = this.thumbnails.find((thumbnail) => thumbnail.key.includes(size));
+    const thumbnail = imageBySize(this.thumbnails, size);
 
     if (thumbnail) return thumbnail;
 
@@ -168,7 +171,7 @@ class GalleryItem {
   }
 
   getLandscapePoster(size) {
-    const poster = this.landscapePosters.find((poster) => poster.key.includes(size));
+    const poster = imageBySize(this.landscapePosters, size);
 
     if (poster) return poster;
 
@@ -180,7 +183,7 @@ class GalleryItem {
   }
 
   getPortraitPoster(size) {
-    const poster = this.portraitPosters.find((poster) => poster.key.includes(size));
+    const poster = imageBySize(this.portraitPosters, size);
 
     if (poster) return poster;
 
