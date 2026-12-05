@@ -287,6 +287,16 @@ export const ROUTES = {
   EVENT_DETAILS: 'event-details',
 };
 
+// Key delays: a key that comes sooner than this after the last accepted one of the same kind is dropped
+// (not queued, so nothing keeps moving once the key is let go).
+// VERTICAL (Up / Down) and HORIZONTAL (Left / Right): the page scroller (Home, VOD pages) and the Live
+// TV grid. WHEEL: mouse wheel steps, everywhere in the app (App.js).
+export const KEY_DELAYS_MS = {
+  VERTICAL: 250,
+  HORIZONTAL: 200,
+  WHEEL: 200,
+};
+
 export const CARD_SIZES = {
   POSTER: {
     poster_width: 273,

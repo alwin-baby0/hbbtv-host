@@ -1,5 +1,6 @@
 import { TestRenderer } from '@lightningjs/ui-components-test-utils';
 import PageScroller from 'src/components/PageScroller/PageScroller.js';
+import { KEY_DELAYS_MS } from 'src/constants/globalConstants';
 
 // PageScroller's key, mouse and load-more handling, run on a stand-in for the component: the real
 // methods and PageLayout, with a fake Sections layer that records what changed on screen.
@@ -83,15 +84,24 @@ describe('PageScroller', () => {
     expect(scroller._refocus).toHaveBeenCalled();
   });
 
-  it('drops Up / Down during the lock, then takes them again', () => {
-    const { scroller } = create([hero, rail, rail, rail, rail, rail], { lockMs: 150 });
+  it('drops Up / Down within KEY_DELAYS_MS.VERTICAL of the last accepted one', () => {
+    const { scroller } = create([hero, rail, rail, rail, rail, rail]);
     scroller._handleDown();
-    now += 100;
-    expect(scroller._handleDown()).toBe(true);
+    now += KEY_DELAYS_MS.VERTICAL - 1;
+    expect(scroller._handleDown()).toBe(true); // dropped, but handled (the page doesn't get it)
     expect(scroller.focusIndex).toBe(1);
-    now += 60;
+    now += 1;
     scroller._handleDown();
     expect(scroller.focusIndex).toBe(2);
+  });
+
+  it('lets Left / Right through to the rail at most every KEY_DELAYS_MS.HORIZONTAL', () => {
+    const { scroller } = create([hero, rail]);
+    expect(scroller._captureRight()).toBe(false); // passes on to the rail
+    now += KEY_DELAYS_MS.HORIZONTAL - 1;
+    expect(scroller._captureLeft()).toBe(true); // dropped
+    now += 1;
+    expect(scroller._captureLeft()).toBe(false);
   });
 
   it('Up from the first section is left to the page (the navbar)', () => {
@@ -126,8 +136,9 @@ describe('PageScroller', () => {
   it('asks for more sections near the end, once at a time, and adds them at the bottom', async () => {
     let resolve;
     const loadMore = jest.fn(() => new Promise((r) => (resolve = r)));
-    const { scroller, layer } = create([hero, rail, rail, rail], { loadMore, lockMs: 0 });
+    const { scroller, layer } = create([hero, rail, rail, rail], { loadMore });
     scroller._handleDown();
+    now += KEY_DELAYS_MS.VERTICAL;
     scroller._handleDown();
     expect(loadMore).toHaveBeenCalledTimes(1);
     resolve([rail, rail]);
@@ -141,18 +152,21 @@ describe('PageScroller', () => {
   it('drops rows that finish loading after the page was rebuilt', async () => {
     let resolve;
     const loadMore = jest.fn(() => new Promise((r) => (resolve = r)));
-    const { scroller, layer } = create([hero, rail, rail, rail], { loadMore, lockMs: 0 });
+    const { scroller, layer } = create([hero, rail, rail, rail], { loadMore });
     scroller._handleDown();
+    now += KEY_DELAYS_MS.VERTICAL;
     scroller._handleDown();
     const oldPage = resolve;
-    scroller.setup({ sections: [hero, rail, rail, rail], loadMore, lockMs: 0 });
+    scroller.setup({ sections: [hero, rail, rail, rail], loadMore });
     oldPage([rail, rail]);
     await Promise.resolve();
     await Promise.resolve();
     expect(layer.children).toHaveLength(4);
     expect(scroller.sectionCount).toBe(4);
     // the new page can load its own rows
+    now += KEY_DELAYS_MS.VERTICAL;
     scroller._handleDown();
+    now += KEY_DELAYS_MS.VERTICAL;
     scroller._handleDown();
     expect(loadMore).toHaveBeenCalledTimes(2);
   });

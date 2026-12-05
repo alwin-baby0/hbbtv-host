@@ -5,7 +5,7 @@ import LoadingScreenComponent from './components/LoadingScreenComponent/LoadinSc
 import Dialog from './components/widgets/Dialog/Dialog';
 import { getDeviceType } from './utils/device';
 import { DetailService, DidomiService, InactivityService, UserService } from './Services';
-import { ROUTES, TRANSLATIONS } from './constants/globalConstants';
+import { KEY_DELAYS_MS, ROUTES, TRANSLATIONS } from './constants/globalConstants';
 import colors from '../reskin/colors.json';
 import { Lifecycle, Metrics } from '@firebolt-js/sdk';
 import { logout, t } from './utils';
@@ -17,6 +17,7 @@ let wasOffline = false; // Variable to track previous internet status
 export default class App extends Router.App {
   enteredApp = 0;
   settingsDidomi = false;
+  _lastWheelAt = -Infinity; // when the last mouse wheel step was let through
 
   static _template() {
     return {
@@ -117,6 +118,7 @@ export default class App extends Router.App {
   }
 
   _setup() {
+    this._limitWheel();
     Router.startRouter(
       {
         ...routes,
@@ -166,6 +168,22 @@ export default class App extends Router.App {
 
     InactivityService.reset();
     return false;
+  }
+
+  // The mouse wheel, everywhere: steps sooner than KEY_DELAYS_MS.WHEEL after the last one let through
+  // are stopped before Lightning sees them (a window listener in the capture phase runs before
+  // Lightning's own wheel listener). Lightning's _captureScroll can't be used for this: any element
+  // that has it takes every wheel event, whatever it returns.
+  _limitWheel() {
+    this._wheelLimiter = (event) => {
+      const now = Date.now();
+      if (now - this._lastWheelAt < KEY_DELAYS_MS.WHEEL) {
+        event.stopImmediatePropagation();
+        return;
+      }
+      this._lastWheelAt = now;
+    };
+    window.addEventListener('wheel', this._wheelLimiter, { capture: true });
   }
 
   _captureEnter() {

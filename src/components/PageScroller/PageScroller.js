@@ -10,16 +10,17 @@
 // - every position comes from known heights: no stage.update(), nothing measured on screen
 // - only sections near focus are drawn (PageLayout.drawnRange); only the sections entering or leaving
 //   that range change their visibility
-// - Up / Down pressed while the slide is still running are dropped (lockMs: 150 of its 200 ms)
+// - Up / Down (and the wheel) closer than KEY_DELAYS_MS.VERTICAL to the last accepted one are dropped,
+//   Left / Right closer than KEY_DELAYS_MS.HORIZONTAL (globalConstants)
 //
 // A page describes its sections as { kind, height, focusable?, template }, where template is what
 // childList.a() takes (e.g. a carousel row), and calls scroller.setup({ sections, onFocus, loadMore }).
 import { Lightning } from '@lightningjs/sdk';
 import PageLayout from './pageLayout.js';
+import { KEY_DELAYS_MS } from '../../constants/globalConstants';
 
 const DEFAULTS = {
   slideDuration: 0.2, // s, how long the Sections layer takes to slide to its new position
-  lockMs: 150, // Up / Down are ignored this long after a key that scrolled (0: never)
   keysBlocked: () => false, // true while keys and the mouse must do nothing (e.g. the consent dialog)
   onFocus: null, // (index, section, result) called after focus moved to another section
   loadMore: null, // async () => more sections, or [] / null when there are none; asked near the end
@@ -44,8 +45,9 @@ export default class PageScroller extends Lightning.Component {
     this._settings = { ...DEFAULTS };
     this._layout = null; // the PageLayout: positions, focus and scroll
     this._drawn = [0, -1]; // the sections drawn now, [first, last]
-    this._lastScrollAt = -Infinity; // when the last key that scrolled was pressed (for the lock)
     this._loading = false; // a loadMore() is running
+    this._lastVerticalAt = -Infinity; // when the last Up / Down was accepted (key delay)
+    this._lastHorizontalAt = -Infinity; // when the last Left / Right was let through (key delay)
     this._buildCount = 0; // counts setup() / replace(): rows that load for an earlier page are dropped
     this._animated = false; // the first placement jumps into place instead of sliding
   }
@@ -53,7 +55,7 @@ export default class PageScroller extends Lightning.Component {
   /**
    * Builds the page: creates every section's element, places it, and focuses the first section.
    * Layout settings (peek, gap, viewHeight, drawAround, loadAhead) go to PageLayout; the rest
-   * (lockMs, slideDuration, onFocus, loadMore, keysBlocked) are used here.
+   * (slideDuration, onFocus, loadMore, keysBlocked) are used here.
    * @param {object} options
    * @param {Array<{kind, height, focusable?, template}>} options.sections
    */
@@ -94,7 +96,7 @@ export default class PageScroller extends Lightning.Component {
   }
 
   /**
-   * Focuses a section by its position (Back to the top, a saved position). Not affected by the lock.
+   * Focuses a section by its position (Back to the top, a saved position).
    * animate false jumps there instead of sliding; keepScroll leaves the page where it is (the mouse).
    * Like a key, it tells the page (onFocus). Returns false if focus didn't move.
    */
@@ -189,20 +191,36 @@ export default class PageScroller extends Lightning.Component {
     return this._move('up');
   }
 
-  // Moves focus up or down. Returns true when the key was handled here (also when it's dropped by
-  // the lock or blocked), false to let the page handle it (Up from the first section).
+  // Moves focus up or down. Returns true when the key was handled here (also when it's blocked or
+  // dropped by the key delay), false to let the page handle it (Up from the first section).
   _move(direction) {
     if (!this._layout) return false;
     if (this._settings.keysBlocked()) return true;
     const now = Date.now();
-    const { lockMs } = this._settings;
-    if (lockMs && now - this._lastScrollAt < lockMs) return true;
+    if (now - this._lastVerticalAt < KEY_DELAYS_MS.VERTICAL) return true;
     const result = this._layout[direction]();
     if (!result.moved) return false;
-    if (result.scrolled) this._lastScrollAt = now;
+    this._lastVerticalAt = now;
     this._show(result);
     this._afterFocus(result);
     return true;
+  }
+
+  // Left / Right are handled by the focused section (its carousel). Lightning calls these on the way
+  // down first: true drops a key that comes sooner than KEY_DELAYS_MS.HORIZONTAL after the last one
+  _captureLeft() {
+    return this._horizontalTooSoon();
+  }
+
+  _captureRight() {
+    return this._horizontalTooSoon();
+  }
+
+  _horizontalTooSoon() {
+    const now = Date.now();
+    if (now - this._lastHorizontalAt < KEY_DELAYS_MS.HORIZONTAL) return true;
+    this._lastHorizontalAt = now;
+    return false;
   }
 
   // After focus moved: give Lightning's focus to the new section, tell the page, and load more rows
@@ -270,7 +288,7 @@ export default class PageScroller extends Lightning.Component {
     this._hoverSection(element);
   }
 
-  // The mouse wheel moves like Up / Down, with the same lock
+  // The mouse wheel moves like Up / Down, with the same key delay
   _handleScroll(event) {
     if (!event || !event.deltaY) return false;
     return this._move(event.deltaY > 0 ? 'down' : 'up');
