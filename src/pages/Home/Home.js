@@ -1,14 +1,24 @@
-import { Lightning, Registry, Router } from '@lightningjs/sdk';
+import { Lightning, Router } from '@lightningjs/sdk';
 import { constructRails } from '../utils';
-import VerticalContainer from '../../components/VerticalContainer/VerticalContainer';
-import Gallery from '../../components/Gallery/Gallery';
 import { HomePageService } from '../../Services';
 import { railItemConstructor } from '../utils/railItems';
 import { HERO_CAROUSEL_ENABLED } from '../utils/carouselRails';
+import { HERO_BG_Y, heroSection, navbarSpacer, railSections, selectRailItem } from '../utils/pageSections';
 import { ROUTES, RAIL_TYPES, LOCAL_STORAGE_KEYS } from '../../constants/globalConstants';
 import { hideElements, hideElementsAndCheckCmp } from '../../utils';
 import { lastFeedRefreshBoundary, msToNextFeedRefresh } from '../../utils/feedRefresh';
+import PageScroller from '../../components/PageScroller/PageScroller';
 import home from './provider/home';
+
+// Home is one page scroller: the hero, then the rails (and banner rows), stacked. Up / Down moves
+// between them and slides the page so the focused one sits at the same line, a slice of the one
+// above still visible (see PageScroller / PageLayout; the sections in pages/utils/pageSections).
+
+// Rails start 80 px from the left edge, as before
+const RAIL_X = 80;
+
+// The page sections for a list of rails
+const homeRails = (railData) => railSections(constructRails(railData, ROUTES.HOME), RAIL_X);
 
 export default class Home extends Lightning.Component {
   _props = {
@@ -18,49 +28,30 @@ export default class Home extends Lightning.Component {
   _reloadTimeout = null;
   _feedFetchedAt = 0;
   _refreshingFeed = false;
+  _hasHero = false;
 
   static _template() {
     return {
-      Background: {},
-      HeroSection: {
-        x: 0,
-        w: 1920,
-        h: 650,
-        collision: true,
-        type: Gallery,
-      },
-      Wrapper: {
-        x: 80,
-        y: 980,
-        h: 1080,
-        w: 1700,
-        Column: {
-          h: 1080,
-          w: 1700,
-          collision: true,
-          type: VerticalContainer,
-        },
-      },
+      // The mouse looks inside the page (Lightning only searches through elements with collision set)
+      collision: 2,
+      Scroller: { type: PageScroller },
     };
   }
 
+  get _Scroller() {
+    return this.tag('Scroller');
+  }
+
+  // The hero's Gallery (null when the feed has no hero)
   get _HeroSection() {
-    return this.tag('HeroSection');
+    return this._hasHero ? this._Scroller.tag('Sections').children[0]?.gallery : null;
   }
 
-  get _Column() {
-    return this.tag('Column');
-  }
-
-  get _Wrapper() {
-    return this.tag('Wrapper');
-  }
-
+  // Back on Home: the navbar follows the focused section, and the feed refreshes if a refresh time
+  // passed while Home was hidden
   _active() {
-    if (this._getState() === 'Items') {
-      setTimeout(() => {
-        this.fireAncestors('$setNavbarVisibility', false);
-      });
+    if (!this._heroFocused()) {
+      setTimeout(() => this.fireAncestors('$setNavbarVisibility', false));
     }
 
     // A refresh boundary passed while Home was hidden -> refresh on return.
@@ -72,6 +63,7 @@ export default class Home extends Lightning.Component {
     Router.setHistory([]);
   }
 
+  // Leaving Home: no refresh timer while it's hidden
   _inactive() {
     clearTimeout(this._reloadTimeout);
     this._reloadTimeout = null;
@@ -92,7 +84,7 @@ export default class Home extends Lightning.Component {
 
   // Refetches the feed in place (no location.reload): clears the service cache and the provider's
   // early-return guard, then re-runs the route's data provider, which sets this.props.
-  // If nothing comes back, the previous content is restored.
+  // If nothing comes back, the previous content is restored. The page starts again at the top.
   async refreshFeed() {
     if (this._refreshingFeed) return;
     this._refreshingFeed = true;
@@ -109,14 +101,14 @@ export default class Home extends Lightning.Component {
       console.warn('Feed refresh failed, keeping previous content:', error?.message);
       this.props = previousProps;
     } finally {
-      if (this._props.sliderData) this._setState('Hero');
-      // Rebuilding the rows removed the focused elements; recompute the focus path.
       this._refocus();
       this._refreshingFeed = false;
     }
   }
 
   /**
+   * The feed: the hero (sliderData) and the rails (railData). Builds the page's sections and starts
+   * at the top (the hero, or the first rail without one).
    * @param {{ sliderData: GalleryItem | null; railData: SimpleRailItem[]; }} props
    */
   set props(props) {
@@ -124,27 +116,45 @@ export default class Home extends Lightning.Component {
     this._props = { ...this._props, ...props };
     const { sliderData, railData } = this._props;
 
-    const rails = constructRails(railData, ROUTES.HOME);
-    this._Column.props = { items: rails, parentState: 'Items', page: ROUTES.HOME };
+    this._hasHero = !!sliderData;
+    const sections = [...(sliderData ? [heroSection()] : [navbarSpacer()]), ...homeRails(railData)];
+
+    this._Scroller.setup({
+      sections,
+      keysBlocked: () => !!(window.Didomi && window.didomiVisible),
+      onFocus: (index, section, result) => this._sectionFocused(result),
+      loadMore: () => this._loadMoreRails(),
+    });
 
     if (sliderData) {
-      this._HeroSection.patch({
-        visible: true,
-        props: {
-          sliderData,
-          parentState: 'Hero',
-          scrollDownState: 'Items',
-          bgY: -150,
-          // The hero carousel loads the next page of hero items itself (Gallery's $carouselLoadMore)
-          fetchMore: () => HomePageService.fetchMoreItemsForHeroSection(),
-        },
-      });
-    } else {
-      this._setState('Items');
-      this.patch({
-        HeroSection: undefined,
-      });
+      this._HeroSection.props = {
+        sliderData,
+        parentState: 'Hero',
+        scrollDownState: 'Items',
+        bgY: HERO_BG_Y,
+        // The hero carousel loads the next page of hero items itself (Gallery's $carouselLoadMore)
+        fetchMore: () => HomePageService.fetchMoreItemsForHeroSection(),
+      };
     }
+    this.fireAncestors('$setNavbarVisibility', this._heroFocused());
+    this._refocus();
+  }
+
+  // Focus moved to another section: the navbar shows only while the first section (the hero) has focus
+  _sectionFocused(result) {
+    this.fireAncestors('$setNavbarVisibility', result.first);
+  }
+
+  // Near the last rail: the next stripes as page sections (once at a time, only while more exist)
+  async _loadMoreRails() {
+    if (!HomePageService.hasMore || HomePageService.loading) return null;
+    const newStripes = await HomePageService.fetchMoreStripes();
+    return newStripes ? homeRails(newStripes) : null;
+  }
+
+  // True while the first section (the hero, if there is one) has focus
+  _heroFocused() {
+    return this._Scroller.isFirstSection(this._Scroller.focusIndex);
   }
 
   _disable() {
@@ -163,10 +173,19 @@ export default class Home extends Lightning.Component {
     Router.setHistory([]);
   }
 
-  _firstActive() {
-    this._setState('Hero');
+  // Keys go to the scroller (Up / Down) and through it to the focused section
+  _getFocused() {
+    return this._Scroller;
   }
 
+  // Up from the first section (the scroller didn't take it): the navbar
+  _handleUp() {
+    if (window.Didomi && window.didomiVisible) return true;
+    if (!Router.isNavigating()) Router.focusWidget(ROUTES.MENU_WIDGET);
+    return true;
+  }
+
+  // Back: from a rail to the hero; on the hero, the exit dialog
   _handleBack(e) {
     if (window.Didomi && window.didomiVisible) {
       return true;
@@ -177,205 +196,46 @@ export default class Home extends Lightning.Component {
     }
     e.preventDefault();
 
+    if (!this._heroFocused()) {
+      this._Scroller.focusSection(this._Scroller.firstIndex);
+      return true;
+    }
     this.fireAncestors('$appClose');
   }
 
+  // The mouse over Home: Home takes the page's focus back from the navbar
   _handleHover() {
     if (!Router.isNavigating()) {
       Router.focusPage();
     }
   }
 
+  // The hero's mouse wheel (Gallery sends its scrollDownState, 'Items'): down to the first rail
   $setStateOnScroll(nextState) {
-    this._setState(nextState);
+    if (nextState === 'Items' && this._heroFocused()) this._Scroller._handleDown();
   }
 
+  // The mouse over the hero's cards (Gallery sends its parentState, 'Hero'): focus the hero
   $handleStateHover(index, stateName = null) {
-    if (stateName) {
-      this._setState(stateName);
-      return;
-    }
-    this._setState(states[index]);
+    if (stateName === 'Hero' && this._hasHero) this._Scroller.focusSection(this._Scroller.firstIndex);
   }
 
-  static _states() {
-    return [
-      class Hero extends this {
-        _getFocused() {
-          this.fireAncestors('$setNavbarVisibility', true);
-          return this._HeroSection;
-        }
+  // Enter or click on a rail's card: the card's action, with the request loader while it runs
+  $railItemSelected(rail, item, index) {
+    selectRailItem(this, rail, item, index);
+  }
 
-        $enter() {
-          this.fireAncestors('$setNavbarVisibility', true);
-
-          this._Wrapper.patch({
-            Column: {
-              y: 0,
-            },
-          });
-          this._Wrapper.setSmooth('y', 980)
-
-          this._HeroSection.patch({
-            y: 150,
-          });
-        }
-
-        _handleBack(e) {
-          if (window.Didomi && window.didomiVisible) {
-            return true;
-          }
-
-          if (Router.isNavigating()) {
-            return;
-          }
-          e.preventDefault();
-          this.fireAncestors('$appClose');
-        }
-
-        _handleUp() {
-          if (window.Didomi && window.didomiVisible) {
-            return true;
-          }
-
-          if (!Router.isNavigating()) {
-            Router.focusWidget(ROUTES.MENU_WIDGET);
-          }
-        }
-
-        _handleDown() {
-          if (window.Didomi && window.didomiVisible) {
-            return true;
-          }
-
-          this._setState('Items');
-        }
-
-        // The old hero row: more hero items once its last card is focused (the hero carousel loads
-        // them in Gallery)
-        async $horizontalContainerIndexChange(index) {
-          if (HERO_CAROUSEL_ENABLED) return;
-          if (this._HeroSection._Bullets.Items.children.length - 1 === index) {
-            const newRails = await HomePageService.fetchMoreItemsForHeroSection();
-            if (newRails && newRails?.items?.length > 0) {
-              const parsedItems = railItemConstructor(newRails.items, RAIL_TYPES.HERO, {});
-              this._HeroSection._Bullets._appendItems(parsedItems);
-            }
-          }
-        }
-      },
-
-      class Items extends this {
-        $enter() {
-          this.fireAncestors('$setNavbarVisibility', false);
-
-          this.patch({
-            HeroSection: {
-              y: -980,
-            },
-            Wrapper: {
-              Column: {
-                y: 20,
-              },
-            },
-          });
-
-          this._Wrapper.setSmooth('y', 0)
-
-          this._HeroSection.patch({
-            props: {
-              bgY: 0,
-            },
-          });
-        }
-
-        $exit() {
-          this.fireAncestors('$setNavbarVisibility', true);
-          this.patch({
-            HeroSection: {
-              y: 0,
-            },
-            Wrapper: {
-              y: 900,
-              Column: {
-                y: 0,
-              },
-            },
-          });
-
-          this._HeroSection.patch({
-            props: {
-              bgY: -150,
-            },
-          });
-        }
-
-        _getFocused() {
-          return this._Column;
-        }
-
-        _handleUp() {
-          if (window.Didomi && window.didomiVisible) {
-            return true;
-          }
-
-          this._setState('Hero');
-        }
-
-        _handleBack(e) {
-          if (window.Didomi && window.didomiVisible) {
-            return true;
-          }
-
-          if (Router.isNavigating()) {
-            return;
-          }
-          e.preventDefault();
-          this._setState('Hero');
-        }
-
-        async $verticalContainerIndexChange(index) {
-          if (index > 0) {
-            this.patch({
-              HeroSection: {
-                visible: false,
-              },
-              Wrapper: {
-                y: 0,
-                Column: {
-                  y: 20,
-                },
-              },
-            });
-          } else {
-            this.patch({
-              HeroSection: {
-                visible: true,
-                y: 1080,
-              },
-              Wrapper: {
-                y: 0,
-                Column: {
-                  y: 20,
-                },
-              },
-            });
-          }
-
-          if (
-            HomePageService.hasMore &&
-            !HomePageService.loading &&
-            index >= this._Column.Items.children.length - 2
-          ) {
-            const newStripes = await HomePageService.fetchMoreStripes();
-            if (!newStripes) {
-              return;
-            }
-            const rails = constructRails(newStripes, ROUTES.HOME);
-            this._Column._appendItems(rails);
-          }
-        }
-      },
-    ];
+  // The old hero row (HERO_CAROUSEL_ENABLED off): more hero items once its last card is focused
+  async $horizontalContainerIndexChange(index) {
+    if (HERO_CAROUSEL_ENABLED) return;
+    const gallery = this._HeroSection;
+    if (!gallery) return;
+    if (gallery._Bullets.Items.children.length - 1 === index) {
+      const newRails = await HomePageService.fetchMoreItemsForHeroSection();
+      if (newRails && newRails?.items?.length > 0) {
+        const parsedItems = railItemConstructor(newRails.items, RAIL_TYPES.HERO, {});
+        gallery._Bullets._appendItems(parsedItems);
+      }
+    }
   }
 }
