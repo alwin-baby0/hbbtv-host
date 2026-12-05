@@ -46,6 +46,7 @@ export default class PageScroller extends Lightning.Component {
     this._drawn = [0, -1]; // the sections drawn now, [first, last]
     this._lastScrollAt = -Infinity; // when the last key that scrolled was pressed (for the lock)
     this._loading = false; // a loadMore() is running
+    this._buildCount = 0; // counts setup() / replace(): rows that load for an earlier page are dropped
     this._animated = false; // the first placement jumps into place instead of sliding
   }
 
@@ -58,6 +59,7 @@ export default class PageScroller extends Lightning.Component {
    */
   setup({ sections = [], peek, gap, viewHeight, drawAround, loadAhead, ...settings }) {
     this._settings = { ...DEFAULTS, ...settings };
+    this._newBuild();
     const layoutSettings = Object.fromEntries(
       Object.entries({ peek, gap, viewHeight, drawAround, loadAhead }).filter(([, v]) => v !== undefined)
     );
@@ -82,6 +84,7 @@ export default class PageScroller extends Lightning.Component {
   /** Replaces every section (e.g. Home's feed refresh). Focus stays on the same position. */
   replace(sections) {
     if (!this._layout) return this.setup({ ...this._settings, sections });
+    this._newBuild();
     this._sectionsLayer.childList.clear();
     this._drawn = [0, -1];
     const result = this._layout.setSections(sections.map(toLayoutSection));
@@ -211,16 +214,24 @@ export default class PageScroller extends Lightning.Component {
     if (result.nearEnd) this._loadMore();
   }
 
-  // Asks the page for more sections (once at a time) and adds what comes back at the bottom
+  // A new page (setup / replace): a loadMore still running belongs to the old one
+  _newBuild() {
+    this._buildCount++;
+    this._loading = false;
+  }
+
+  // Asks the page for more sections (once at a time) and adds what comes back at the bottom. If the
+  // page was rebuilt meanwhile (e.g. Movies -> Series while rows were loading), the rows are dropped.
   async _loadMore() {
     const { loadMore } = this._settings;
     if (!loadMore || this._loading) return;
+    const build = this._buildCount;
     this._loading = true;
     try {
       const more = await loadMore();
-      if (more && more.length) this.append(more);
+      if (build === this._buildCount && more && more.length) this.append(more);
     } finally {
-      this._loading = false;
+      if (build === this._buildCount) this._loading = false;
     }
   }
 

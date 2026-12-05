@@ -1,3 +1,4 @@
+import { TestRenderer } from '@lightningjs/ui-components-test-utils';
 import PageScroller from 'src/components/PageScroller/PageScroller.js';
 
 // PageScroller's key, mouse and load-more handling, run on a stand-in for the component: the real
@@ -45,6 +46,13 @@ const create = (sections, settings = {}) => {
 };
 
 describe('PageScroller', () => {
+  it('builds as a real Lightning component (no clash with Lightning\'s own fields)', () => {
+    const scroller = TestRenderer.create({ Scroller: { type: PageScroller } }).getInstance();
+    scroller.setup({ sections: [hero, rail] });
+    expect(scroller.sectionCount).toBe(2);
+    expect(scroller.focusIndex).toBe(0);
+  });
+
   let now;
   beforeEach(() => {
     now = 10000;
@@ -128,5 +136,24 @@ describe('PageScroller', () => {
     expect(layer.children).toHaveLength(6);
     expect(layer.children[5].y).toBe(950 + 485 * 4);
     expect(scroller.sectionCount).toBe(6);
+  });
+
+  it('drops rows that finish loading after the page was rebuilt', async () => {
+    let resolve;
+    const loadMore = jest.fn(() => new Promise((r) => (resolve = r)));
+    const { scroller, layer } = create([hero, rail, rail, rail], { loadMore, lockMs: 0 });
+    scroller._handleDown();
+    scroller._handleDown();
+    const oldPage = resolve;
+    scroller.setup({ sections: [hero, rail, rail, rail], loadMore, lockMs: 0 });
+    oldPage([rail, rail]);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(layer.children).toHaveLength(4);
+    expect(scroller.sectionCount).toBe(4);
+    // the new page can load its own rows
+    scroller._handleDown();
+    scroller._handleDown();
+    expect(loadMore).toHaveBeenCalledTimes(2);
   });
 });

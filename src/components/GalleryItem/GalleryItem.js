@@ -1028,6 +1028,15 @@ export default class GalleryItem extends Lightning.Component {
     this._countDownInterval = null;
   }
 
+  // Removed from the page (e.g. the page scroller rebuilds the hero): stop both event timers, so they
+  // don't keep this item in memory (the end alarm can be hours away) or fire on an item that's gone
+  _detach() {
+    clearInterval(this._countDownInterval);
+    this._countDownInterval = null;
+    clearTimeout(this._endAlarm);
+    this._endAlarm = null;
+  }
+
   $setButtonState(buttonName) {
     this.fireAncestors(
       '$handleStateHover',
