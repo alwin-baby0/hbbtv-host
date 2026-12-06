@@ -1,4 +1,5 @@
 import { Colors, Lightning } from '@lightningjs/sdk';
+import { animate } from '../../../../utils/appUtils';
 
 const HOLD_THRESHOLD_MS = 1.5 * 1000;
 const MIN_SEEK_SECONDS = 20;
@@ -126,8 +127,9 @@ export default class ProgressBar extends Lightning.Component {
     !this._props.width && (this._props.width = this.finalW);
     this._progressValue = progress
     if (fireSignal) this.signal('onProgressUpdte', this._progressValue);
-    this._Progress.setSmooth('w', progress * this._props.width);
-    this._Knob.setSmooth('x', progress * this._props.width);
+    // The bar and the knob jump to the new position on every platform (no slide while seeking)
+    this._Progress.w = progress * this._props.width;
+    this._Knob.x = progress * this._props.width;
   }
 
   _calculateOffset = () => {
@@ -165,15 +167,15 @@ export default class ProgressBar extends Lightning.Component {
   }
 
   _focus() {
-    this._BackgroundBar.setSmooth('scaleY', 1.25)
-    this._Progress.setSmooth('scaleY', 1.25)
+    animate(this._BackgroundBar, 'scaleY', 1.25)
+    animate(this._Progress, 'scaleY', 1.25)
     this._Knob.patch({ alpha: 1 })
   }
 
   _unfocus() {
     this._setProgress(this._realProgress)
-    this._BackgroundBar.setSmooth('scaleY', 1)
-    this._Progress.setSmooth('scaleY', 1)
+    animate(this._BackgroundBar, 'scaleY', 1)
+    animate(this._Progress, 'scaleY', 1)
     this._Knob.patch({ alpha: 0 })
   }
 

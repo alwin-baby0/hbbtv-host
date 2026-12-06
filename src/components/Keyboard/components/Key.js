@@ -1,5 +1,6 @@
 import { Colors, Utils } from '@lightningjs/sdk';
 import Lightning from '@lightningjs/sdk/src/Lightning';
+import { animate } from '../../../utils/appUtils';
 
 export default class Key extends Lightning.Component {
   static _template() {
@@ -72,8 +73,8 @@ export default class Key extends Lightning.Component {
         color: Colors('#000000').get(),
       },
     });
-    this._Key.smooth = { scaleX: this._data.scaleX };
-    this._Key.smooth = { scaleY: 1.05 };
+    animate(this._Key, 'scaleX', this._data.scaleX);
+    animate(this._Key, 'scaleY', 1.05);
   }
 
   _unfocus() {
@@ -86,8 +87,8 @@ export default class Key extends Lightning.Component {
         color: Colors('#ffffff').get(),
       },
     });
-    this._Key.smooth = { scaleX: 1.0 };
-    this._Key.smooth = { scaleY: 1.0 };
+    animate(this._Key, 'scaleX', 1.0);
+    animate(this._Key, 'scaleY', 1.0);
   }
 
   _handleHover() {

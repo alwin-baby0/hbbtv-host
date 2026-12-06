@@ -1,4 +1,5 @@
 import { Lightning } from '@lightningjs/sdk';
+import { animate } from '../../utils/appUtils';
 
 export default class Image extends Lightning.Component {
   _props = {};
@@ -21,7 +22,7 @@ export default class Image extends Lightning.Component {
   }
 
   _onTxLoadedHandler = () => {
-    this.setSmooth('alpha', 1);
+    animate(this, 'alpha', 1);
     if (this.texture.source) this.texture.source.permanent = true;
   };
 

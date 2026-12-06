@@ -1,7 +1,7 @@
 
 
-const LEGACY_ENTRY = './assets/index-legacy-DdVpt2cx.js';
-const LEGACY_POLYFILL = './assets/polyfills-legacy-BC6pFMZL.js';
+const LEGACY_ENTRY = './assets/index-legacy-CVNeLwzF.js';
+const LEGACY_POLYFILL = './assets/polyfills-legacy-BwfzCs60.js';
 
 const splash = document.getElementById('splash');
 const splashVideo = document.getElementById('splash-video')

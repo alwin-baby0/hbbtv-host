@@ -2,6 +2,7 @@ import Lightning from '@lightningjs/sdk/src/Lightning';
 import { getClosestElementIndex } from '../../utils/focus';
 import { CARD_SIZES, CARD_TYPES, ROUTES } from '../../constants/globalConstants';
 import { Router } from '@lightningjs/sdk';
+import { animate } from '../../utils/appUtils';
 
 export default class VerticalContainer extends Lightning.Component {
   _props = {
@@ -281,7 +282,7 @@ export default class VerticalContainer extends Lightning.Component {
     //   duration: 0.3,
     //   timingFunction: 'cubic-bezier(0.25, 0.25, 0.25, 0.25)',
     // })
-    this.Items.smooth = { y: this._scrollPosition };
+    animate(this.Items, 'y', this._scrollPosition);
 
     this.Items.children[oldIndex]?._unfocus();
     this.Items.children[newIndex]?._focus();

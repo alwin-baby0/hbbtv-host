@@ -30,6 +30,7 @@ import { assignRows, CardPool } from './slots.js';
 import { needsOverlay, overlayBox } from './overlay.js';
 import { labelText, labelTimes, thumbX } from './ruler.js';
 import { KEY_DELAYS_MS } from '../../constants/globalConstants';
+import { ANIMATIONS_ENABLED } from '../../utils/appUtils';
 
 const CARD_H = 95;
 const COLORS = {
@@ -858,13 +859,14 @@ export default class EpgGrid extends Lightning.Component {
       TRACK.thumbW
     );
 
-    // Layers: slide once keys move the grid (the same default animation as today's rows)
+    // Layers: slide once keys move the grid (the same default animation as today's rows); they jump
+    // when animations are off (ANIMATIONS_ENABLED)
     const programmesLayer = this.tag('Programmes.Layer');
     const logosLayer = this.tag('Logos.Layer');
     const rulerLayer = this.tag('Ruler.Layer');
     const nowLayer = this.tag('Now.Layer');
     const thumbElement = this.tag('Track.Thumb');
-    if (this._animated) {
+    if (this._animated && ANIMATIONS_ENABLED) {
       programmesLayer.setSmooth('x', -grid.scrollX);
       programmesLayer.setSmooth('y', -grid.scrollY);
       logosLayer.setSmooth('y', -grid.scrollY);

@@ -4,6 +4,7 @@ import { Row } from '@lightningjs/ui-components';
 import colors from '../../../../reskin/colors.json';
 import { t } from '../../../utils';
 import { TRANSLATIONS } from '../../../constants/globalConstants';
+import { ANIMATIONS_ENABLED, animate } from '../../../utils/appUtils';
 
 export default class Dialog extends Lightning.Component {
   static _template() {
@@ -163,13 +164,20 @@ export default class Dialog extends Lightning.Component {
       },
     });
     this.visible = true;
-    this.setSmooth('alpha', 1);
+    animate(this, 'alpha', 1);
     this._setState('Buttons');
   }
 
   close() {
-    this.setSmooth('alpha', 0);
+    this._fadeOut();
     Router.focusPage();
+  }
+
+  // Fades the dialog out; it is hidden when the fade ends (the transition's finish handler in _init),
+  // or right away when animations are off
+  _fadeOut() {
+    animate(this, 'alpha', 0);
+    if (!ANIMATIONS_ENABLED) this.visible = false;
   }
 
   focus() {
@@ -181,7 +189,7 @@ export default class Dialog extends Lightning.Component {
   }
 
   $handleBack() {
-    this.setSmooth('alpha', 0);
+    this._fadeOut();
     Router.focusPage();
   }
 
@@ -200,7 +208,7 @@ export default class Dialog extends Lightning.Component {
   }
 
   close() {
-    this.setSmooth('alpha', 0);
+    this._fadeOut();
     Router.focusPage();
   }
 

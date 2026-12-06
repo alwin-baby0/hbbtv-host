@@ -18,6 +18,7 @@
 import { Lightning } from '@lightningjs/sdk';
 import PageLayout from './pageLayout.js';
 import { KEY_DELAYS_MS } from '../../constants/globalConstants';
+import { animate } from '../../utils/appUtils';
 
 const DEFAULTS = {
   slideDuration: 0.2, // s, how long the Sections layer takes to slide to its new position
@@ -170,7 +171,7 @@ export default class PageScroller extends Lightning.Component {
       this._sectionsLayer.y = y;
       this._animated = true;
     } else if (result.scrolled) {
-      this._sectionsLayer.setSmooth('y', y, { duration: this._settings.slideDuration });
+      animate(this._sectionsLayer, 'y', y, { duration: this._settings.slideDuration });
     }
   }
 

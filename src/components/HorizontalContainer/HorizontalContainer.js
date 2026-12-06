@@ -2,6 +2,7 @@ import Lightning from '@lightningjs/sdk/src/Lightning';
 import { clamp } from '../../utils/index';
 import { getClosestElementIndex } from '../../utils/focus';
 import { CARD_SIZES, CARD_TYPES } from '../../constants/globalConstants';
+import { animate } from '../../utils/appUtils';
 
 export default class HorizontalContainer extends Lightning.Component {
   _props = {
@@ -180,7 +181,7 @@ export default class HorizontalContainer extends Lightning.Component {
 
   _setScrollPosition(x) {
     this._scrollPosition = x;
-    this.Items.smooth = { x: this._scrollPosition };
+    animate(this.Items, 'x', this._scrollPosition);
   }
 
   _reCalibrateScroll() {
@@ -229,7 +230,7 @@ export default class HorizontalContainer extends Lightning.Component {
       //   duration: 0.3,
       //   timingFunction: 'cubic-bezier(0.25, 0.25, 0.25, 0.25)',
       // })
-      this.Items.smooth = { x: this._scrollPosition };
+      animate(this.Items, 'x', this._scrollPosition);
     }
   }
 

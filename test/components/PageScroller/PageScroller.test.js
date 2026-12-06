@@ -79,7 +79,8 @@ describe('PageScroller', () => {
     const onFocus = jest.fn();
     const { scroller, layer } = create([hero, rail, rail], { onFocus });
     expect(scroller._handleDown()).toBe(true);
-    expect(layer.slides).toEqual([-(950 - 90)]);
+    // the page moves so the rail sits at the peek line (it jumps there: animations are off by default)
+    expect(layer.y).toBe(-(950 - 90));
     expect(onFocus).toHaveBeenCalledWith(1, expect.objectContaining({ kind: 'rail' }), expect.objectContaining({ first: false }));
     expect(scroller._refocus).toHaveBeenCalled();
   });
@@ -127,10 +128,10 @@ describe('PageScroller', () => {
     now += 1000;
     scroller.$railHovered(layer.children[2]);
     expect(scroller.focusIndex).toBe(2);
-    expect(layer.slides).toEqual([-860]);
+    expect(layer.y).toBe(-860); // the page didn't move
     scroller.$sectionHovered(layer.children[0]);
     expect(scroller.focusIndex).toBe(0);
-    expect(layer.slides).toEqual([-860, 0]);
+    expect(layer.y + 0).toBe(0); // back at the top
   });
 
   it('asks for more sections near the end, once at a time, and adds them at the bottom', async () => {

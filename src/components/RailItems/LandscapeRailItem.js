@@ -3,6 +3,7 @@ import { CARD_SIZES, IMG_PATH } from '../../constants/globalConstants';
 import colors from '../../../reskin/colors.json';
 import FocusableItem from '../FocusableItem/FocusableItem';
 import Image from '../Image/Image';
+import { animate } from '../../utils/appUtils';
 
 export default class LandscapeRailItem extends FocusableItem {
   _props = {
@@ -147,7 +148,7 @@ export default class LandscapeRailItem extends FocusableItem {
         },
       },
     });
-    this.setSmooth('h', CARD_SIZES.LANDSCAPE.container_height)
+    animate(this, 'h', CARD_SIZES.LANDSCAPE.container_height)
   }
 
   _unfocus() {
@@ -159,7 +160,7 @@ export default class LandscapeRailItem extends FocusableItem {
         },
       },
     });
-    this.setSmooth('h', CARD_SIZES.LANDSCAPE.container_height)
+    animate(this, 'h', CARD_SIZES.LANDSCAPE.container_height)
   }
 
   _handleEnter() {
