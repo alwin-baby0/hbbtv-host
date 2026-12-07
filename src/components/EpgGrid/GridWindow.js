@@ -53,6 +53,9 @@ export default class GridWindow {
     this.scrollY = 0;
     this.focus = null; // { row, index, id }
     this.anchor = now(); // 'time' mode: the time Up / Down look for
+    // 'live' mode: the remembered position Up / Down look for from a programme that isn't live (the
+    // middle of the visible part of the card last focused by Left / Right, the mouse or entering)
+    this.column = null;
   }
 
   // ---------------------------------------------------------------- layout
@@ -127,7 +130,9 @@ export default class GridWindow {
     this.anchor = this.now();
     const row = this._rowWithProgrammes(0, 1);
     if (row < 0) return this._result(false);
-    return this._focusRow(row, this._indexFor(row, { time: this.now() }));
+    const result = this._focusRow(row, this._indexFor(row, { time: this.now() }));
+    this._remember(this.focusedProgramme());
+    return result;
   }
 
   /**
@@ -160,6 +165,7 @@ export default class GridWindow {
       programme.start <= now && now < programme.end
         ? now
         : Math.max(programme.start, this.timeAt(this.scrollX));
+    this._remember(programme);
     return this._result(true, before);
   }
 
@@ -226,6 +232,7 @@ export default class GridWindow {
     const now = this.now();
     if (programme.start <= now && now < programme.end) this.anchor = now;
     else this.anchor = Math.max(programme.start, this.timeAt(this.scrollX));
+    this._remember(programme);
     return result;
   }
 
@@ -236,9 +243,13 @@ export default class GridWindow {
       return direction < 0 ? { ...this._result(false), exit: 'up' } : this._result(false);
     const from = this.focusedProgramme();
     const index = this._indexFor(row, { from });
-    const result = this._focusRow(row, index);
-    // A live programme focused this way also sets the anchor to now
     const programme = this.programmesOf(row)[index];
+    // Up / Down never scroll sideways, unless the card has no part in view (the row has nothing
+    // there): then it is scrolled in as Left / Right would, and its position is remembered
+    const scrollIn = !this._inView(programme);
+    const result = this._focusRow(row, index, { scrollX: scrollIn });
+    if (scrollIn) this._remember(programme);
+    // A live programme focused this way also sets the anchor to now
     const now = this.now();
     if (this.settings.verticalFocus === 'live' && programme.start <= now && now < programme.end) {
       this.anchor = now;
@@ -264,30 +275,47 @@ export default class GridWindow {
       const index = indexAt(items, at);
       return index >= 0 ? index : nearestIndex(items, at);
     }
-    // 'live' (today): the live programme, otherwise the one nearest in position to where focus was
-    const live = indexAt(items, now);
-    if (live >= 0) return live;
+    // 'live': from a live programme (or into the grid) the programme on air now, or the one nearest
+    // to now; from any other programme the one at the remembered position (or nearest to it)
     if (time != null) return nearestIndex(items, time);
-    return nearestIndex(items, this._referenceTime(from));
+    if (!from || (from.start <= now && now < from.end)) return nearestIndex(items, now);
+    return nearestIndex(items, this._columnTime());
   }
 
-  // Today's "closest in position": the middle of the previous card, kept inside the view
-  _referenceTime(programme) {
-    if (!programme) return this.now();
-    const { x, slot } = this.card(programme);
-    const middle = Math.min(
-      Math.max(x + slot / 2, this.scrollX),
-      this.scrollX + this.settings.viewWidth
-    );
-    return this.timeAt(middle);
+  // True if some part of the programme's card is in view
+  _inView(programme) {
+    const { x, w } = this.card(programme);
+    return x < this.scrollX + this.settings.viewWidth && x + w > this.scrollX;
   }
 
-  _focusRow(row, index) {
+  // 'live' mode: remember the position of a newly focused programme for Up / Down (now for a live one)
+  _remember(programme) {
+    if (!programme) return;
+    const now = this.now();
+    if (programme.start <= now && now < programme.end) {
+      this.column = now;
+      return;
+    }
+    const { x, w } = this.card(programme);
+    const left = Math.max(x, this.scrollX);
+    const right = Math.min(x + w, this.scrollX + this.settings.viewWidth);
+    this.column = this.timeAt((left + right) / 2);
+  }
+
+  // The remembered position, kept inside the view (now if none yet)
+  _columnTime() {
+    const time = this.column ?? this.now();
+    const left = this.timeAt(this.scrollX);
+    const right = this.timeAt(this.scrollX + this.settings.viewWidth);
+    return Math.min(Math.max(time, left), right);
+  }
+
+  _focusRow(row, index, { scrollX = true } = {}) {
     const before = this._windowKey();
     const items = this.programmesOf(row);
     const programme = items[index];
     this.focus = { row, index, id: programme.id, start: programme.start };
-    this._scrollToCard(programme, index);
+    if (scrollX) this._scrollToCard(programme, index);
     this._scrollToRow(row);
     return this._result(true, before);
   }

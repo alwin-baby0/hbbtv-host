@@ -1,6 +1,7 @@
 // Where the focus overlay goes, without Lightning. The focused card normally just changes colour;
 // the overlay (focus colour + its own title, time and live icon) is shown only when the card can't
-// show its text: narrower than its text needs, or starting left of the view.
+// show its text: narrower than its text needs, starting left of the view, or with less of it in view
+// than its text needs (a card running off the right edge, as Up / Down can land on).
 //
 // One rule covers today's two behaviours (the focused card that grows to fit its text, and the text
 // that slides right into view): the overlay starts at the visible part of the card, is as wide as the
@@ -8,8 +9,8 @@
 // its left edge. All in layer coordinates (the same x as the cards).
 
 /** True if the focused card can't show its text by itself */
-export const needsOverlay = ({ cardX, cardW, needW, viewLeft }) =>
-  cardW < needW || cardX < viewLeft;
+export const needsOverlay = ({ cardX, cardW, needW, viewLeft, viewWidth }) =>
+  cardW < needW || cardX < viewLeft || viewLeft + viewWidth - cardX < needW;
 
 /** The overlay's x and width */
 export const overlayBox = ({ cardX, cardW, needW, viewLeft, viewWidth }) => {

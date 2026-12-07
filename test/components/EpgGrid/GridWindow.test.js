@@ -162,14 +162,49 @@ describe('Up / Down, live mode (today)', () => {
     expect(grid.focus).toMatchObject({ row: 1, id: '1-99' }); // 99-101 h is on air at 100.5 h
   });
 
-  it('lands on the live programme even after scrolling ahead', () => {
+  it('from a programme that is not live: the one at the remembered position, not the live one', () => {
     const grid = make(rowsOf(3));
     grid.enter();
     grid.right();
     grid.right();
-    grid.right(); // 103 h
+    grid.right(); // 103 h, scrolled in: view 405…2020
+    const result = grid.down();
+    expect(grid.focus.id).toBe('1-103');
+    expect(result.scrolledX).toBe(false);
+  });
+
+  it('from a live programme: the next live one, without scrolling sideways when it starts left of the view', () => {
+    const grid = make([hourly(0), [{ id: 'long', start: 97 * H, end: 101 * H }]]); // x -1500…500
+    grid.enter();
+    const result = grid.down();
+    expect(grid.focus.id).toBe('long');
+    expect(result.scrolledX).toBe(false);
+    expect(grid.scrollX).toBe(-500);
+  });
+
+  it('keeps the remembered position across rows (no drift)', () => {
+    // row 0 101 h (middle in view 101.49 h); row 1 101-103.5 h (middle in view 101.61 h); row 2 half hours
+    const grid = make([
+      hourly(0),
+      [{ id: 'wide', start: 101 * H, end: 103.5 * H }],
+      hourly(2, 95, 110, 0.5),
+    ]);
+    grid.enter();
+    grid.right(); // 101 h
     grid.down();
-    expect(grid.focus.id).toBe('1-100');
+    expect(grid.focus.id).toBe('wide');
+    grid.down();
+    expect(grid.focus.id).toBe('2-101'); // at 101.49 h, not 101.5 h (the wide card's middle)
+  });
+
+  it('a row with nothing in view: the card is scrolled in, and its position remembered', () => {
+    const grid = make([hourly(0), hourly(1, 104, 106)]);
+    grid.enter();
+    const result = grid.down(); // nearest to now: 104 h, x 2000…2490, out of view
+    expect(grid.focus.id).toBe('1-104');
+    expect(result.scrolledX).toBe(true);
+    expect(grid.scrollX).toBe(2500 - 1615 + 20);
+    expect(grid._inView(grid.focusedProgramme())).toBe(true);
   });
 
   it('without a live programme: the one nearest to the middle of the previous card', () => {
@@ -288,6 +323,16 @@ describe('Up / Down, time mode', () => {
     expect(grid.anchor).toBe(101 * H);
     grid.left(); // live
     expect(grid.anchor).toBe(NOW);
+  });
+
+  it('does not scroll sideways for a programme starting left of the view', () => {
+    const long = { id: 'long', start: 98 * H, end: 101.5 * H }; // x -1000…750
+    const grid = make([hourly(0), [long, ...hourly(1, 101.5, 110)]], { verticalFocus: 'time' });
+    grid.enter();
+    grid.right(); // 101 h
+    const result = grid.down();
+    expect(grid.focus.id).toBe('long');
+    expect(result.scrolledX).toBe(false);
   });
 
   it('nothing on air at the time: the nearest programme', () => {
