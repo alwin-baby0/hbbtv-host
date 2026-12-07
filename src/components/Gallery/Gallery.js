@@ -6,6 +6,7 @@ import { Carousel } from '../Carousel';
 import { railItemConstructor, heroSelect, heroTrailerUrl } from '../../pages/utils/railItems';
 import { HERO_CAROUSEL_ENABLED, heroCarouselProps } from '../../pages/utils/carouselRails';
 import { loader, unloader } from '../Player/HLS';
+import { animate } from '../../utils/appUtils';
 
 // Hero carousel: a focused card plays its video once focus rests on it this long (as HeroRailItem)
 const TRAILER_DELAY = 300;
@@ -185,7 +186,7 @@ export default class Gallery extends Lightning.Component {
     if (!detail.visible && this._trailerPlayAttempted) {
       Registry.setTimeout(() => {
         VideoPlayer.play();
-        this._HeroSection._BackgroundImage.setSmooth('alpha', 0);
+        animate(this._HeroSection._BackgroundImage, 'alpha', 0);
         this._trailerPlayAttempted = false;
       }, 500);
     }
@@ -218,7 +219,7 @@ export default class Gallery extends Lightning.Component {
       return
     }
     VideoPlayer.play()
-    this._HeroSection._BackgroundImage.setSmooth('alpha', 0);
+    animate(this._HeroSection._BackgroundImage, 'alpha', 0);
   }
 
   $playTrailer(url) {

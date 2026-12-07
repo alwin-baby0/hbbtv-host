@@ -1,4 +1,5 @@
 import { Lightning, Colors } from '@lightningjs/sdk';
+import { animate } from '../../../../utils/appUtils';
 export class Key extends Lightning.Component {
   _paddingLeft = 25
   _paddingTop = 15
@@ -85,7 +86,7 @@ export class Key extends Lightning.Component {
     this._Button.patch({
       color: Colors('#C40000').get(),
     });
-    this.setSmooth('scale', 1.02)
+    animate(this, 'scale', 1.02)
   }
 
   _unfocus() {
@@ -93,7 +94,7 @@ export class Key extends Lightning.Component {
     this._Button.patch({
       color: Colors('#292929').get(),
     });
-    this.setSmooth('scale', 1)
+    animate(this, 'scale', 1)
   }
 
   _handleClick() {

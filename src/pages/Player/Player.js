@@ -25,6 +25,7 @@ import {
 } from '../../constants/globalConstants';
 import { Metrics } from '@firebolt-js/sdk';
 import { removeLocalRecentlyWatched, t, updateLocalProgress } from '../../utils';
+import { animate } from '../../utils/appUtils';
 
 const states = ['Controls', 'Subtitles', 'SkipButton', 'Back', 'SubtitlesButton'];
 
@@ -1204,9 +1205,9 @@ export default class Player extends Lightning.Component {
         this._setState('Controls');
         this._Backdrop.visible = true;
         this._Wrapper.visible = true;
-        this._Wrapper.setSmooth('alpha', 1)
-        this._ProgressBarWrapper.setSmooth('y', 100)
-        this._ControlsWrapper.setSmooth('y', 150)
+        animate(this._Wrapper, 'alpha', 1)
+        animate(this._ProgressBarWrapper, 'y', 100)
+        animate(this._ControlsWrapper, 'y', 150)
         this._updateProgressBar();
         // TODO: change this dummy implementation
         this._progressInterval = 2
@@ -1237,9 +1238,9 @@ export default class Player extends Lightning.Component {
   _hideWrapper() {
     this._Backdrop.visible = false;
     this._Wrapper.visible = false;
-    this._Wrapper.setSmooth('alpha', 0)
-    this._ProgressBarWrapper.setSmooth('y', 200)
-    this._ControlsWrapper.setSmooth('y', 250)
+    animate(this._Wrapper, 'alpha', 0)
+    animate(this._ProgressBarWrapper, 'y', 200)
+    animate(this._ControlsWrapper, 'y', 250)
     if (!this._props.isLive) {
       clearInterval(this._progressInterval);
     }

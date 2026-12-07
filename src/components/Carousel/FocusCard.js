@@ -1,4 +1,5 @@
 import { Lightning } from '@lightningjs/sdk';
+import { animate } from '../../utils/appUtils';
 
 const BORDER = 4;
 const DEFAULT_FOCUS_SCALE = 1.08;
@@ -84,7 +85,7 @@ export default class FocusCard extends Lightning.Component {
 
   set focusScale(value) {
     this._focusScale = value;
-    if (this._isFocused) this.setSmooth('scale', value, FADE);
+    if (this._isFocused) animate(this, 'scale', value, FADE);
   }
 
   get focusScale() {
@@ -93,7 +94,7 @@ export default class FocusCard extends Lightning.Component {
 
   set unfocusedAlpha(value) {
     this._unfocusedAlpha = value;
-    if (!this._isFocused) this.setSmooth('alpha', value, FADE);
+    if (!this._isFocused) animate(this, 'alpha', value, FADE);
   }
 
   get unfocusedAlpha() {
@@ -176,15 +177,15 @@ export default class FocusCard extends Lightning.Component {
 
   _focus() {
     this._isFocused = true;
-    this.setSmooth('scale', this._focusScale, FADE);
-    this.setSmooth('alpha', 1, FADE);
-    this.tag('Border')?.setSmooth('alpha', 1, FADE);
+    animate(this, 'scale', this._focusScale, FADE);
+    animate(this, 'alpha', 1, FADE);
+    animate(this.tag('Border'), 'alpha', 1, FADE);
   }
 
   _unfocus() {
     this._isFocused = false;
-    this.setSmooth('scale', 1, FADE);
-    this.setSmooth('alpha', this._unfocusedAlpha, FADE);
-    this.tag('Border')?.setSmooth('alpha', 0, FADE);
+    animate(this, 'scale', 1, FADE);
+    animate(this, 'alpha', this._unfocusedAlpha, FADE);
+    animate(this.tag('Border'), 'alpha', 0, FADE);
   }
 }

@@ -3,6 +3,7 @@ import Card from './Card.js';
 import RailCard from './RailCard.js';
 import CardWindow from './CardWindow.js';
 import CarouselDataSource from './CarouselDataSource.js';
+import { ANIMATIONS_ENABLED } from '../../utils/appUtils';
 
 // Room around the visible slots so the focused card's scale and border aren't clipped
 const PADDING = 30;
@@ -338,7 +339,7 @@ export default class Carousel extends Lightning.Component {
     const transition = strip.transition('x');
     transition.stop();
 
-    if (!animate) {
+    if (!animate || !ANIMATIONS_ENABLED) {
       strip.x = target;
       return;
     }

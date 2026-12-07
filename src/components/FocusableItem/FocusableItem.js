@@ -1,6 +1,7 @@
 import { Colors } from '@lightningjs/sdk';
 import Lightning from '@lightningjs/sdk/src/Lightning';
 import colors from '../../../reskin/colors.json';
+import { animate } from '../../utils/appUtils';
 
 export default class FocusableItem extends Lightning.Component {
   _props = {
@@ -44,12 +45,12 @@ export default class FocusableItem extends Lightning.Component {
     this._FocusBorder.patch({
       texture: Lightning.Tools.getRoundRect(width, height, radius, strokeWidth + 1, strokeColor, false),
     });
-    this._FocusBorder.setSmooth('alpha', 1, { duration: 0.2 })
-    this.setSmooth('scale', 1.015)
+    animate(this._FocusBorder, 'alpha', 1, { duration: 0.2 })
+    animate(this, 'scale', 1.015)
   }
 
   _unfocus() {
-    this._FocusBorder.setSmooth('alpha', 0)
-    this.setSmooth('scale', 1)
+    animate(this._FocusBorder, 'alpha', 0)
+    animate(this, 'scale', 1)
   }
 }

@@ -55,7 +55,6 @@ const openGrid = async (page, channelId) => {
     store: epgStore,
     verticalFocus: 'time',
     verticalScroll: 'fixed',
-    scrollLockMs: 150,
   };
 };
 

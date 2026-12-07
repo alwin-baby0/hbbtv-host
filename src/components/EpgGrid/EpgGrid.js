@@ -29,6 +29,8 @@ import GridWindow from './GridWindow.js';
 import { assignRows, CardPool } from './slots.js';
 import { needsOverlay, overlayBox } from './overlay.js';
 import { labelText, labelTimes, thumbX } from './ruler.js';
+import { KEY_DELAYS_MS } from '../../constants/globalConstants';
+import { ANIMATIONS_ENABLED } from '../../utils/appUtils';
 
 const CARD_H = 95;
 const COLORS = {
@@ -146,9 +148,7 @@ export default class EpgGrid extends Lightning.Component {
       clipWidth: 1610, // width drawn: today's grid is clipped 5 px earlier by its outer container
       viewHeight: 360,
       verticalFocus: 'live',
-      verticalThrottleMs: 0, // Up / Down at most once per this in ms (0: off; today's grid uses 250, not needed: spec D3)
       verticalScroll: 'edge', // GridWindow's: 'edge' (today's rule) | 'fixed' (focus stays on the 2nd row)
-      scrollLockMs: 0, // after an Up / Down that scrolled the rows, Up / Down do nothing this long (the slide is 200 ms; 0: off)
       cardCapacity: 200, // cards made before hidden ones are given to new programmes
       textsPerFrame: 3, // cards that get their texts per frame (each text is a canvas render + upload)
       assets: {}, // { liveIcon, logoBackground } image urls
@@ -160,6 +160,8 @@ export default class EpgGrid extends Lightning.Component {
     };
     this._store = null;
     this._grid = null;
+    this._lastVerticalAt = -Infinity; // when the last Up / Down was accepted (key delay)
+    this._lastHorizontalAt = -Infinity; // when the last Left / Right was accepted (key delay)
     this._slots = [];
     this._slotRows = [];
     this._pool = null;
@@ -168,8 +170,6 @@ export default class EpgGrid extends Lightning.Component {
     this._focused = false; // the grid is in the focus path
     this._focusCard = null; // the card recoloured for focus
     this._overlay = null;
-    this._lastVertical = -Infinity;
-    this._lastVerticalScroll = -Infinity;
     this._animated = false; // after the first key move, scroll changes slide
     this._needWidths = new Map(); // programme key -> width its text needs
     this._textQueue = new Set(); // cards and ruler labels waiting for their texts
@@ -182,7 +182,7 @@ export default class EpgGrid extends Lightning.Component {
 
   /**
    * @param {{ store, assets?, programmesX?, viewWidth?, clipWidth?, viewHeight?, verticalFocus?,
-   *   verticalThrottleMs?, cardCapacity?, nowLabel?, nowColor?, now? }} props
+   *   cardCapacity?, nowLabel?, nowColor?, now? }} props
    * A new store (or the first one) starts the grid on the store's current list.
    */
   set props(props) {
@@ -454,21 +454,20 @@ export default class EpgGrid extends Lightning.Component {
     return this._move('up');
   }
 
-  // A key: false lets the page handle it (row ends, Up from the first row)
+  // A key: false lets the page handle it (row ends, Up from the first row). A key sooner than its
+  // delay after the last accepted one of the same direction (KEY_DELAYS_MS: Up / Down and the wheel,
+  // or Left / Right) is dropped.
   _move(direction) {
     if (!this._grid) return false;
-    const vertical = direction === 'up' || direction === 'down';
-    const { verticalThrottleMs } = this._settings;
-    const time = Date.now();
     if (this._settings.keysBlocked()) return true;
-    if (vertical && verticalThrottleMs && time - this._lastVertical < verticalThrottleMs)
-      return true;
-    const { scrollLockMs } = this._settings;
-    if (vertical && scrollLockMs && time - this._lastVerticalScroll < scrollLockMs) return true;
+    const vertical = direction === 'up' || direction === 'down';
+    const now = Date.now();
+    const last = vertical ? this._lastVerticalAt : this._lastHorizontalAt;
+    if (now - last < (vertical ? KEY_DELAYS_MS.VERTICAL : KEY_DELAYS_MS.HORIZONTAL)) return true;
     const result = this._grid[direction]();
     if (!result.moved) return false;
-    if (vertical) this._lastVertical = time;
-    if (vertical && result.scrolledY) this._lastVerticalScroll = time;
+    if (vertical) this._lastVerticalAt = now;
+    else this._lastHorizontalAt = now;
     this._animated = true;
     this._afterMove(result);
     return true;
@@ -860,13 +859,14 @@ export default class EpgGrid extends Lightning.Component {
       TRACK.thumbW
     );
 
-    // Layers: slide once keys move the grid (the same default animation as today's rows)
+    // Layers: slide once keys move the grid (the same default animation as today's rows); they jump
+    // when animations are off (ANIMATIONS_ENABLED)
     const programmesLayer = this.tag('Programmes.Layer');
     const logosLayer = this.tag('Logos.Layer');
     const rulerLayer = this.tag('Ruler.Layer');
     const nowLayer = this.tag('Now.Layer');
     const thumbElement = this.tag('Track.Thumb');
-    if (this._animated) {
+    if (this._animated && ANIMATIONS_ENABLED) {
       programmesLayer.setSmooth('x', -grid.scrollX);
       programmesLayer.setSmooth('y', -grid.scrollY);
       logosLayer.setSmooth('y', -grid.scrollY);
