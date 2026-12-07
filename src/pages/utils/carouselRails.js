@@ -5,6 +5,7 @@ import ContinueWatchingCard from '../../components/CarouselCards/ContinueWatchin
 import ViewMoreCard from '../../components/CarouselCards/ViewMoreCard';
 import SportsEventCard from '../../components/CarouselCards/SportsEventCard';
 import EpisodeCard from '../../components/CarouselCards/EpisodeCard';
+import CategoryCard from '../../components/CarouselCards/CategoryCard';
 import BannerRow from '../../components/BannerRow/BannerRow';
 import { hasOwnCardBuilder, toCardConfig } from './railItems';
 import { fitImageSize } from '../../utils/imageSize';
@@ -39,7 +40,7 @@ const withWedotvFocus = (Card) =>
     _focusScale = FOCUS_SCALE;
     _unfocusedAlpha = 1;
     _borderColor = FOCUS_COLOR;
-    _borderWidth = 7;
+    _borderWidth = 5;
     _borderOutside = 1;
     // wedotv's placeholder image when a card's image fails to load
     _placeholderSrc = Utils.asset(IMG_PATH.EMPTY_RAIL_PH);
@@ -52,6 +53,7 @@ const WedotvContinueWatchingCard = class extends withWedotvFocus(ContinueWatchin
 const WedotvViewMoreCard = withWedotvFocus(ViewMoreCard);
 const WedotvSportsEventCard = withWedotvFocus(SportsEventCard);
 const WedotvEpisodeCard = withWedotvFocus(EpisodeCard);
+const WedotvCategoryCard = withWedotvFocus(CategoryCard);
 
 /**
  * Size of a card's element: its image. A row's slot (cardWidth × cardHeight) is wedotv's card size,
@@ -108,7 +110,12 @@ const continueWatchingRowCard = (item) => {
 const favoritesRowCard = (item) => {
   const { width: w, height: h } = CARD_SIZES.CONTINUE_WATCHING;
   if (isViewMore(item)) return { type: WedotvViewMoreCard, w, h, item };
-  return { type: WedotvPosterCard, w, h, item: { image: item.getLandscapePoster(WIDE_CARD_SIZE()).src } };
+  return {
+    type: WedotvPosterCard,
+    w,
+    h,
+    item: { image: item.getLandscapePoster(WIDE_CARD_SIZE()).src },
+  };
 };
 
 // Live Calendar ('sport_live'): wedotv's sports event card size (350 × 315), image as its
@@ -311,12 +318,21 @@ const getEndCount = (cardWidth, gap) => {
  * @param {number} index row index in its column
  * @param {boolean} isDetailsPlaylistAsset row on a details page (see railItems' posterCard)
  * @param {number} railWidth the width HorizontalContainer would give this rail
+ * @param {{ size?, cardFor?, railHeight?, contentTop? }} [options] a card size, card builder, row
+ *   height and space above the cards other than the rail type's (the VOD category cards)
  */
-export const constructCarouselRail = (rail, index, isDetailsPlaylistAsset, railWidth) => {
+export const constructCarouselRail = (
+  rail,
+  index,
+  isDetailsPlaylistAsset,
+  railWidth,
+  options = {}
+) => {
   const { items, railType, cardType = CARD_TYPES.POSTER, railTitle, railItemsOptions } = rail;
-  const { cardWidth, cardHeight, gap } = CAROUSEL_CARD_SIZES[railType] || getRailCardSize(rail);
+  const { cardWidth, cardHeight, gap } =
+    options.size || CAROUSEL_CARD_SIZES[railType] || getRailCardSize(rail);
   // Unknown rail types (see isUnknownRailType): poster cards, as wedotv shows them
-  const cardFor = CAROUSEL_CARDS[railType] || posterRowCard;
+  const cardFor = options.cardFor || CAROUSEL_CARDS[railType] || posterRowCard;
   // Rows ending in View More must not wrap (View More would sit between the last and first item).
   // Episode rows don't wrap either: a season reads from the first to the last episode.
   const endsWithViewMore = items[items.length - 1]?.type === RAIL_TYPES.VIEW_MORE;
@@ -329,7 +345,8 @@ export const constructCarouselRail = (rail, index, isDetailsPlaylistAsset, railW
     props: {
       ...CAROUSEL_RAIL_LAYOUT,
       railTitle,
-      railHeight: cardHeight + RAIL_EXTRA_HEIGHT,
+      railHeight: options.railHeight ?? cardHeight + RAIL_EXTRA_HEIGHT,
+      contentTop: options.contentTop ?? 0,
       meta: {
         railId: rail.railId,
         stripeId: rail.stripeId,
@@ -367,6 +384,43 @@ export const constructCarouselRail = (rail, index, isDetailsPlaylistAsset, railW
     },
   };
 };
+
+// Temporary switch (2026-12-07), to go back if the design is rejected: the VOD pages' categories
+// (Movies, Series, Sports) as a carousel row of CategoryCards (a gradient and the title) instead of
+// CategoryPicker's buttons. Off: the buttons again. Other category rails (series seasons, Live TV
+// genres, collection pages) keep their buttons either way.
+export const CATEGORY_CARDS_ENABLED = true;
+
+// Narrower (385) and lower (215) than a landscape card; the row keeps space below the cards
+const CATEGORY_CARD_SIZE = { cardWidth: 320, cardHeight: 140, gap: 20 };
+// The row has no title: space above the cards (from the hero's cards above) about as much as below
+// them (to the next rail's title)
+const CATEGORY_ROW_TOP = 45;
+const CATEGORY_ROW_HEIGHT = CATEGORY_ROW_TOP + CATEGORY_CARD_SIZE.cardHeight + 60;
+const CATEGORY_ROW_WIDTH = 1760;
+
+const categoryRowCard = (item) => ({ type: WedotvCategoryCard, item });
+
+/** Whether a VOD page's category rail is shown as CategoryCards (see CATEGORY_CARDS_ENABLED) */
+export const useCategoryCards = (rail) =>
+  CAROUSEL_ENABLED &&
+  CATEGORY_CARDS_ENABLED &&
+  rail?.railType === RAIL_TYPES.CATEGORY &&
+  rail.items?.length > 0;
+
+/**
+ * The VOD page's categories as a carousel row of CategoryCards (useCategoryCards(rail) must be true):
+ * no title; Enter opens the category, as its button did.
+ * @param {object} rail the parsed category rail (items: Category)
+ * @param {number} index row index in its column
+ */
+export const constructCategoryRail = (rail, index) =>
+  constructCarouselRail({ ...rail, railTitle: '' }, index, false, CATEGORY_ROW_WIDTH, {
+    size: CATEGORY_CARD_SIZE,
+    cardFor: categoryRowCard,
+    railHeight: CATEGORY_ROW_HEIGHT,
+    contentTop: CATEGORY_ROW_TOP,
+  });
 
 /**
  * Whether a rail is a banner shown as a BannerRow (one image) instead of a HorizontalContainer with one

@@ -43,6 +43,7 @@ export default class CarouselRail extends Lightning.Component {
    * - titleStyle: patched onto the Title element (position, text settings)
    * - titleHeight: space for the title above the cards (default 60)
    * - contentX: x of the first card
+   * - contentTop: space above the cards when the rail has no title (default 0)
    * - railHeight: total height (default: title space + card height)
    */
   set props({
@@ -51,11 +52,12 @@ export default class CarouselRail extends Lightning.Component {
     titleStyle = {},
     titleHeight = TITLE_HEIGHT,
     contentX = 0,
+    contentTop = 0,
     railHeight,
     ...carouselProps
   } = {}) {
     this.meta = meta;
-    const contentY = railTitle ? titleHeight : 0;
+    const contentY = railTitle ? titleHeight : contentTop;
     this.patch({
       Title: { ...titleStyle, visible: !!railTitle, text: { ...titleStyle.text, text: railTitle } },
       Carousel: { x: contentX, y: contentY },

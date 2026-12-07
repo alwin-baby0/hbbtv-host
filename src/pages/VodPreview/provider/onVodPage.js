@@ -25,6 +25,8 @@ export default async function (page, { vodType, cmpShown }) {
       contentType: CONTENT_TYPE.CATEGORIES,
       items: constructRails(VodService.contentStripes),
     },
+    // The parsed category rail, for the category cards (CATEGORY_CARDS_ENABLED)
+    categoryRail: VodService.contentStripes,
     vodType,
     fetchMoreStripes: (index) => VodService.fetchMoreStripes(index),
     sliderData: VodService.heroSectionItems,

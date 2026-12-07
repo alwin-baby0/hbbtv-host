@@ -10,8 +10,19 @@ import {
   LOCAL_STORAGE_KEYS,
 } from '../../constants/globalConstants';
 import { railItemConstructor } from '../utils/railItems';
-import { HERO_CAROUSEL_ENABLED } from '../utils/carouselRails';
-import { HERO_BG_Y, heroSection, navbarSpacer, railSections, selectRailItem } from '../utils/pageSections';
+import {
+  HERO_CAROUSEL_ENABLED,
+  constructCategoryRail,
+  useCategoryCards,
+} from '../utils/carouselRails';
+import {
+  HERO_BG_Y,
+  heroSection,
+  navbarSpacer,
+  railSection,
+  railSections,
+  selectRailItem,
+} from '../utils/pageSections';
 import { hideElementsAndCheckCmp } from '../../utils/index';
 import { lastFeedRefreshBoundary, msToNextFeedRefresh } from '../../utils/feedRefresh';
 import { VodService } from '../../Services';
@@ -139,11 +150,11 @@ export default class VodPreview extends Lightning.Component {
 
   _init() {
     const languageSwitched = localStorage.getItem(LOCAL_STORAGE_KEYS.LANGUAGE_SWITCHED);
-    if (languageSwitched) localStorage.removeItem(LOCAL_STORAGE_KEYS.LANGUAGE_SWITCHED)
+    if (languageSwitched) localStorage.removeItem(LOCAL_STORAGE_KEYS.LANGUAGE_SWITCHED);
   }
 
   _firstEnable() {
-    hideElementsAndCheckCmp()
+    hideElementsAndCheckCmp();
   }
 
   /**
@@ -161,13 +172,28 @@ export default class VodPreview extends Lightning.Component {
 
     this._feedFetchedAt = Date.now();
     this._props = { ...this._props, ...props };
-    const { content, items, sliderData } = this._props;
+    const { content, items, sliderData, categoryRail } = this._props;
 
     this._hasHero = !!sliderData;
-    const hasCategories = !!content?.items?.length;
+    // The categories: a row of category cards (CATEGORY_CARDS_ENABLED), else the category buttons
+    const categoryCards = useCategoryCards(categoryRail);
+    const categoryButtons = !categoryCards && !!content?.items?.length;
+    const hasCategories = categoryCards || categoryButtons;
+    let categoriesSection = [];
+    if (categoryCards)
+      categoriesSection = [railSection(constructCategoryRail(categoryRail, 0), RAIL_X)];
+    else if (categoryButtons) {
+      categoriesSection = [
+        {
+          kind: 'categories',
+          height: CATEGORIES_SECTION_HEIGHT,
+          template: { type: CategoriesSection },
+        },
+      ];
+    }
     const sections = [
       sliderData ? heroSection() : navbarSpacer(),
-      ...(hasCategories ? [{ kind: 'categories', height: CATEGORIES_SECTION_HEIGHT, template: { type: CategoriesSection } }] : []),
+      ...categoriesSection,
       ...vodRails(items),
     ];
     this._categoriesIndex = hasCategories ? 1 : -1;
@@ -189,7 +215,7 @@ export default class VodPreview extends Lightning.Component {
         fetchMore: () => this._props.fetchMoreHeroStripes(),
       };
     }
-    if (hasCategories) {
+    if (categoryButtons) {
       this._Scroller.tag('Sections').children[1].content.props = {
         ...content,
         parentState: 'VodContentContainer',
