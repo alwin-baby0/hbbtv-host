@@ -33,13 +33,13 @@ const CAROUSEL_WRAP = false;
 // the card's edge (so it touches the image, also on cards whose image is inset), a slight zoom and
 // no dimming
 const FOCUS_COLOR = 0xffd01c1f;
-const FOCUS_SCALE = 1.015;
+const FOCUS_SCALE = 1.05;
 const withWedotvFocus = (Card) =>
   class extends Card {
     _focusScale = FOCUS_SCALE;
     _unfocusedAlpha = 1;
     _borderColor = FOCUS_COLOR;
-    _borderWidth = 5;
+    _borderWidth = 7;
     _borderOutside = 1;
     // wedotv's placeholder image when a card's image fails to load
     _placeholderSrc = Utils.asset(IMG_PATH.EMPTY_RAIL_PH);
