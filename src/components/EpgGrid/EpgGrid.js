@@ -8,8 +8,9 @@
 //
 // Keys: Right / Left / Down / Up move focus through GridWindow; a key that can't move (row ends, Up
 // from the first row) returns false, so the page handles it (Up: back to the categories). Focus is
-// shown by recolouring the focused card (free); only a card that can't show its text gets the overlay
-// (overlay.js).
+// shown by recolouring the focused card (free); a card that isn't live also moves its title up and
+// gets the grid's one focus time text (cardText.js), and a card that can't show its text gets the
+// overlay (overlay.js). Cards carry as little text as they can: only the live card has a time.
 //
 // Above the rows (as today's page): the time ruler (a label every 30 minutes; labels kept with their
 // time like cards), the scroll indicator, and the now line with its "NOW" flag. The ruler and the now
@@ -28,6 +29,7 @@ import { Lightning } from '@lightningjs/sdk';
 import GridWindow from './GridWindow.js';
 import { assignRows, CardPool } from './slots.js';
 import { needsOverlay, overlayBox } from './overlay.js';
+import { cardText, PADDING } from './cardText.js';
 import { labelText, labelTimes, thumbX } from './ruler.js';
 import { KEY_DELAYS_MS } from '../../constants/globalConstants';
 import { ANIMATIONS_ENABLED } from '../../utils/appUtils';
@@ -41,14 +43,11 @@ const COLORS = {
 };
 const TITLE = { fontFace: 'Montserrat-SemiBold', fontSize: 20, y: 20 };
 const TIME = { fontFace: 'Montserrat-Light', fontSize: 18, y: 47 };
-// Text as today's card lays it out: 25 px inset on cards wider than 150 px, none on narrower ones;
-// the title wraps (one line, "..") at the card width − 20 (cards over 200 px) or − 50, and both texts
-// are clipped at the card's right edge. The clip is a cut of the text texture (cutEx), not element
-// clipping, which would cost a separate draw call per card.
-const PADDING = 25;
-const WIDE = 150;
+// Text as today's card lays it out (which texts a card shows: cardText.js): the title wraps (one
+// line, "..") at the card width − 20 (cards over 200 px) or − 50, and texts are clipped at the card's
+// right edge. The clip is a cut of the text texture (cutEx), not element clipping, which would cost a
+// separate draw call per card.
 const WRAP_WIDE = 200;
-const MIN_TEXT_W = 10; // less room than this: no text
 const LIVE_ICON = { x: 140, y: 49, w: 20, h: 20 };
 const LOGO = { w: 180, h: CARD_H, iconW: 120, iconH: 75 };
 // Above the rows, relative to their top (today's positions): ruler at -80, scroll track at -30
@@ -151,6 +150,7 @@ export default class EpgGrid extends Lightning.Component {
       verticalScroll: 'edge', // GridWindow's: 'edge' (today's rule) | 'fixed' (focus stays on the 2nd row)
       cardCapacity: 200, // cards made before hidden ones are given to new programmes
       textsPerFrame: 3, // cards that get their texts per frame (each text is a canvas render + upload)
+      minTextWidth: 50, // a card with less room for text than this (about 4 letters) shows none
       assets: {}, // { liveIcon, logoBackground } image urls
       nowLabel: 'NOW', // the flag's text (the page passes the translation)
       nowColor: 0xffe01d21, // the now line and flag (the page passes its focus colour)
@@ -495,6 +495,7 @@ export default class EpgGrid extends Lightning.Component {
     if (card) card.color = COLORS.focus;
     if (!programme) {
       this._overlay.visible = false;
+      this._focusTime.visible = false;
       return;
     }
 
@@ -510,8 +511,10 @@ export default class EpgGrid extends Lightning.Component {
     };
     if (!needsOverlay(placement)) {
       this._overlay.visible = false;
+      this._showFocusTime(card, programme, live);
       return;
     }
+    this._focusTime.visible = false;
     const box = overlayBox(placement);
     const overlay = this._overlay;
     overlay.patch({ visible: true, x: box.x, y: grid.rowY(grid.focus.row), w: box.w });
@@ -522,14 +525,47 @@ export default class EpgGrid extends Lightning.Component {
     overlay.tag('Icon').visible = live && box.w >= LIVE_ICON.x + LIVE_ICON.w;
   }
 
+  // A focused card that isn't live: its title up (if it has one) and the focus time below it. Its
+  // title waiting in the text queue gets the top position there (_applyText).
+  _showFocusTime(card, programme, live) {
+    const focusTime = this._focusTime;
+    if (!card || live) {
+      focusTime.visible = false;
+      return;
+    }
+    const layout = cardText({
+      w: card.w,
+      live: false,
+      focused: true,
+      minTextWidth: this._settings.minTextWidth,
+    });
+    if (!layout.title) {
+      focusTime.visible = false;
+      return;
+    }
+    card.tag('Title').y = layout.titleY;
+    focusTime.patch({ visible: true, x: card.x + layout.padding, y: card.y + TIME.y });
+    focusTime.text.cutEx = layout.room;
+    focusTime.text.text = `${clock(programme.start)} - ${clock(programme.end)}`;
+  }
+
   _clearFocus() {
     if (this._focusCard) this._restoreCard(this._focusCard);
     this._focusCard = null;
     if (this._overlay) this._overlay.visible = false;
+    if (this._focusTime) this._focusTime.visible = false;
   }
 
+  // Back to the card's own look: colour, and the title in the middle for a card that isn't live
   _restoreCard(card) {
     card.color = card._epgLive ? COLORS.live : COLORS.card;
+    const layout = cardText({
+      w: card.w,
+      live: card._epgLive,
+      focused: false,
+      minTextWidth: this._settings.minTextWidth,
+    });
+    card.tag('Title').y = layout.titleY;
   }
 
   // Width the programme's title, time (and live icon) need, measured once per programme
@@ -608,6 +644,18 @@ export default class EpgGrid extends Lightning.Component {
       logo._epgSlot = i;
       this._slots.push({ logo, placeholder });
     }
+
+    // The focused card's time, for a card that isn't live (one text for the whole grid)
+    this._focusTime = rowsLayer.childList.a({
+      visible: false,
+      text: {
+        text: '',
+        fontFace: TIME.fontFace,
+        fontSize: TIME.fontSize,
+        wordWrap: false,
+        textColor: COLORS.text,
+      },
+    });
 
     this._overlay = rowsLayer.childList.a({
       rect: true,
@@ -699,25 +747,33 @@ export default class EpgGrid extends Lightning.Component {
     this._textQueue.add(card);
   }
 
+  // The card's texts by cardText: a text it doesn't show is emptied (frees its texture), not hidden
   _applyText(card, programme) {
     const w = card.w;
-    const padding = w > WIDE ? PADDING : 0;
-    const room = w - padding; // from the text's start to the card's right edge
+    const layout = cardText({
+      w,
+      live: card._epgLive,
+      focused: card === this._focusCard,
+      minTextWidth: this._settings.minTextWidth,
+    });
     const title = card.tag('Title');
     const time = card.tag('Time');
-    if (room < MIN_TEXT_W) {
-      title.visible = false;
-      time.visible = false;
-    } else {
-      title.visible = true;
-      time.visible = true;
-      title.x = padding;
-      time.x = padding;
+    title.visible = layout.title;
+    time.visible = layout.time;
+    if (layout.title) {
+      title.patch({ x: layout.padding, y: layout.titleY });
       title.text.wordWrapWidth = Math.max(0, w > WRAP_WIDE ? w - 20 : w - 50);
-      title.text.cutEx = room;
-      time.text.cutEx = room;
+      title.text.cutEx = layout.room;
       title.text.text = programme.title || '';
+    } else {
+      title.text.text = '';
+    }
+    if (layout.time) {
+      time.x = layout.padding;
+      time.text.cutEx = layout.room;
       time.text.text = `${clock(programme.start)} - ${clock(programme.end)}`;
+    } else {
+      time.text.text = '';
     }
   }
 
@@ -826,6 +882,9 @@ export default class EpgGrid extends Lightning.Component {
           card._epgLive = live;
           if (card !== this._focusCard) card.color = live ? COLORS.live : COLORS.card;
           card.tag('Icon').visible = live && card.w >= LIVE_ICON.x + LIVE_ICON.w;
+          // Live: its time and the title up; ended: the title back in the middle, no time
+          card._epgText = programme;
+          this._textQueue.add(card);
         }
       }
       card._epgProgramme = programme;
