@@ -14,6 +14,11 @@ describe('needsOverlay', () => {
   it('for a card starting left of the view', () => {
     expect(needsOverlay({ cardX: 900, cardW: 800, needW: 300, ...view })).toBe(true);
   });
+
+  it('for a card with less of it in view than its text needs (running off the right edge)', () => {
+    expect(needsOverlay({ cardX: 2450, cardW: 400, needW: 300, ...view })).toBe(true);
+    expect(needsOverlay({ cardX: 2250, cardW: 400, needW: 300, ...view })).toBe(false);
+  });
 });
 
 describe('overlayBox', () => {
