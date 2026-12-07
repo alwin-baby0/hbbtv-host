@@ -26,6 +26,7 @@ const SETTINGS = [
   'emptyLeftAtStart',
   'endCount',
   'endWidth',
+  'keyDelay',
 ];
 
 /**
@@ -82,6 +83,9 @@ export default class Carousel extends Lightning.Component {
   endWidth = null;
   // (item, index) => template for the card, e.g. { type: PosterCard, props: {...} }; null: cardType
   cardConfig = null;
+  // Left / Right sooner than this (ms) after the last one let through are dropped (taken, the carousel
+  // doesn't move); 0: none
+  keyDelay = 0;
 
   // collision 2: Lightning passes pointer events through to the cards (which have collision true)
   static _template() {
@@ -427,11 +431,22 @@ export default class Carousel extends Lightning.Component {
   }
 
   _handleLeft() {
+    if (this._keyTooSoon()) return true;
     return this.previous();
   }
 
   _handleRight() {
+    if (this._keyTooSoon()) return true;
     return this.next();
+  }
+
+  // keyDelay: true while it hasn't passed since the last Left / Right let through
+  _keyTooSoon() {
+    if (!this.keyDelay) return false;
+    const now = Date.now();
+    if (now - (this._lastKeyAt ?? -Infinity) < this.keyDelay) return true;
+    this._lastKeyAt = now;
+    return false;
   }
 
   _handleEnter() {

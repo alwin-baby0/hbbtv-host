@@ -14,6 +14,7 @@ import {
   CARD_SIZES,
   IMAGE_SIZES,
   IMG_PATH,
+  KEY_DELAYS_MS,
   RAIL_TYPES,
 } from '../../constants/globalConstants';
 
@@ -244,6 +245,8 @@ const CAROUSEL_RAIL_LAYOUT = {
   focusMode: 'edge',
   // Nothing left of the first card until the row first scrolls (it then wraps)
   emptyLeftAtStart: true,
+  // Left / Right at most every KEY_DELAYS_MS.HORIZONTAL, in every row on every page
+  keyDelay: KEY_DELAYS_MS.HORIZONTAL,
 };
 
 // Height VerticalContainer expects of a row: card height + 95, as HorizontalContainer rows
@@ -481,5 +484,7 @@ export const heroCarouselProps = (items, { hasMore = false } = {}) => {
     clipToVisible: false,
     // The hero list is short (about 10 items), so ask for the next page a few cards before the end
     loadMoreThreshold: 3,
+    // Left / Right at most every KEY_DELAYS_MS.HORIZONTAL, as the rows
+    keyDelay: KEY_DELAYS_MS.HORIZONTAL,
   };
 };

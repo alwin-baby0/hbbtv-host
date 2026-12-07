@@ -96,13 +96,10 @@ describe('PageScroller', () => {
     expect(scroller.focusIndex).toBe(2);
   });
 
-  it('lets Left / Right through to the rail at most every KEY_DELAYS_MS.HORIZONTAL', () => {
+  it('leaves Left / Right to the section (the carousel delays them)', () => {
     const { scroller } = create([hero, rail]);
-    expect(scroller._captureRight()).toBe(false); // passes on to the rail
-    now += KEY_DELAYS_MS.HORIZONTAL - 1;
-    expect(scroller._captureLeft()).toBe(true); // dropped
-    now += 1;
-    expect(scroller._captureLeft()).toBe(false);
+    expect(scroller._captureLeft).toBeUndefined();
+    expect(scroller._captureRight).toBeUndefined();
   });
 
   it('Up from the first section is left to the page (the navbar)', () => {
