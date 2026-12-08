@@ -77,24 +77,16 @@ class HomePageService extends FetchingService {
       this.#pointer++;
     }
 
-    const requests = rows.map((row) => this.#getHomePage(row, this.#page, this.#currentRailLimit));
+    // A row that fails or comes back empty is skipped; loading still stops after the last row (hasMore)
+    const requests = rows.map((row) =>
+      this.#getHomePage(row, this.#page, this.#currentRailLimit).catch(() => null)
+    );
 
-    let results = await Promise.all(requests);
-    results = results.filter((result) => result);
+    const results = await Promise.all(requests);
 
     for (let i = 0; i < results.length; i++) {
       const stripeData = results[i];
       const row = rows[i];
-
-      if (!stripeData) {
-        return;
-      }
-
-      if (stripeData.error) {
-        this.#page++;
-        this.#pointer = 1;
-        return;
-      }
 
       if (stripeData && stripeData.items && stripeData.items.length > 0) {
         this.stripesFetched++;
