@@ -26,8 +26,12 @@ export function getRouteNavbarIndex(route, visibleSport) {
 
   !visibleSport && delete indexes['vod/sports'];
 
-  if (route) {
-    return indexes[route] ?? 0;
+  if (!route) return 0;
+  // The route without its query and parameters: 'live/123' is Live TV, 'vod/movies?x' Movies
+  const parts = route.split('?')[0].split('/');
+  for (let n = parts.length; n > 0; n--) {
+    const index = indexes[parts.slice(0, n).join('/')];
+    if (index !== undefined) return index;
   }
   return 0;
 }

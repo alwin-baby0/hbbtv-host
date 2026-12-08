@@ -164,7 +164,10 @@ export default class SidebarItem extends Lightning.Component {
     this._focus();
     this.fireAncestors('$handleItemHover', this.parent.children.indexOf(this));
     if (!Router.isNavigating()) {
+      // The menu keeps this item instead of moving to the page's own one (SidebarItems._focus)
+      this.fireAncestors('$menuHovering', true);
       Router.focusWidget(ROUTES.MENU_WIDGET);
+      this.fireAncestors('$menuHovering', false);
     }
   }
 

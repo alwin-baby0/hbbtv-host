@@ -49,26 +49,45 @@ export default class SidebarItems extends Lightning.Component {
     return this.tag('Column');
   }
 
-  async _updateFocus() {
+  // The menu item of the page on screen
+  _currentIndex() {
     const visibleSport = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEYS.SETTINGS)).navigation
       .showSports;
     const activeHash = Router.getActiveHash();
 
     if (activeHash.includes('filterPage') && activeHash.includes('movie')) {
-      this._index = getRouteNavbarIndex('filterPage/movie', visibleSport);
-      this._setSelected(this._index);
-      return;
+      return getRouteNavbarIndex('filterPage/movie', visibleSport);
     } else if (activeHash.includes('filterPage') && activeHash.includes('series')) {
-      this._index = getRouteNavbarIndex('filterPage/series', visibleSport);
-      this._setSelected(this._index);
-      return;
+      return getRouteNavbarIndex('filterPage/series', visibleSport);
     }
+    return getRouteNavbarIndex(activeHash, visibleSport);
+  }
 
-    const newIndex = getRouteNavbarIndex(Router.getActiveHash(), visibleSport);
+  // After every route change (App): mark the page's item, and focus it if the menu has focus
+  async _updateFocus() {
+    const newIndex = this._currentIndex();
     if (newIndex !== this._index) {
       this._setSelected(newIndex);
       this._index = newIndex;
     }
+    if (this.hasFocus() && !this._hovering) this._focusItem(newIndex);
+  }
+
+  // Focus comes to the menu (Up from a page): on the page's own item, not on the one focus was on
+  // the last time the menu had it (moved to with Left / Right and left without choosing it). The
+  // mouse focuses the menu after picking its item (SidebarItem._handleHover), so the hovered item
+  // stays. While the router changes page its hash is still the old page's (e.g. the account item
+  // chosen while logged out: focus stays in the menu); _updateFocus focuses the new page's item once
+  // the route has changed.
+  _focus() {
+    if (this._hovering || Router.isNavigating()) return;
+    this._focusItem(this._currentIndex());
+  }
+
+  _focusItem(index) {
+    if (!this._Column.Items.children.length || this._Column.focusIndex === index) return;
+    this._Column.focusOn(index);
+    this._refocus();
   }
 
   async _active() {
@@ -168,6 +187,10 @@ export default class SidebarItems extends Lightning.Component {
         },
       });
     });
+  }
+
+  $menuHovering(hovering) {
+    this._hovering = hovering;
   }
 
   $changePage(index) {
