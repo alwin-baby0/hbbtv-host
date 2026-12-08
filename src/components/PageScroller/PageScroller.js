@@ -10,8 +10,8 @@
 // - every position comes from known heights: no stage.update(), nothing measured on screen
 // - only sections near focus are drawn (PageLayout.drawnRange); only the sections entering or leaving
 //   that range change their visibility
-// - Up / Down (and the wheel) closer than KEY_DELAYS_MS.VERTICAL to the last accepted one are dropped,
-//   Left / Right closer than KEY_DELAYS_MS.HORIZONTAL (globalConstants)
+// - Up / Down (and the wheel) closer than KEY_DELAYS_MS.VERTICAL to the last accepted one are dropped
+//   (globalConstants); Left / Right are delayed by the carousels themselves (Carousel keyDelay)
 //
 // A page describes its sections as { kind, height, focusable?, template }, where template is what
 // childList.a() takes (e.g. a carousel row), and calls scroller.setup({ sections, onFocus, loadMore }).
@@ -48,7 +48,6 @@ export default class PageScroller extends Lightning.Component {
     this._drawn = [0, -1]; // the sections drawn now, [first, last]
     this._loading = false; // a loadMore() is running
     this._lastVerticalAt = -Infinity; // when the last Up / Down was accepted (key delay)
-    this._lastHorizontalAt = -Infinity; // when the last Left / Right was let through (key delay)
     this._buildCount = 0; // counts setup() / replace(): rows that load for an earlier page are dropped
     this._animated = false; // the first placement jumps into place instead of sliding
   }
@@ -64,7 +63,9 @@ export default class PageScroller extends Lightning.Component {
     this._settings = { ...DEFAULTS, ...settings };
     this._newBuild();
     const layoutSettings = Object.fromEntries(
-      Object.entries({ peek, gap, viewHeight, drawAround, loadAhead }).filter(([, v]) => v !== undefined)
+      Object.entries({ peek, gap, viewHeight, drawAround, loadAhead }).filter(
+        ([, v]) => v !== undefined
+      )
     );
     this._layout = new PageLayout({ ...layoutSettings, sections: [] });
     this._animated = false;
@@ -205,23 +206,6 @@ export default class PageScroller extends Lightning.Component {
     this._show(result);
     this._afterFocus(result);
     return true;
-  }
-
-  // Left / Right are handled by the focused section (its carousel). Lightning calls these on the way
-  // down first: true drops a key that comes sooner than KEY_DELAYS_MS.HORIZONTAL after the last one
-  _captureLeft() {
-    return this._horizontalTooSoon();
-  }
-
-  _captureRight() {
-    return this._horizontalTooSoon();
-  }
-
-  _horizontalTooSoon() {
-    const now = Date.now();
-    if (now - this._lastHorizontalAt < KEY_DELAYS_MS.HORIZONTAL) return true;
-    this._lastHorizontalAt = now;
-    return false;
   }
 
   // After focus moved: give Lightning's focus to the new section, tell the page, and load more rows

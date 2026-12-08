@@ -3,13 +3,16 @@ import Carousel from 'src/components/Carousel/Carousel.js';
 // Carousel._endShift(firstVisible): how far the cards slide left once a row that doesn't wrap stops
 // at its end, so the last card ends where HorizontalContainer put it (the rail's right edge).
 // Called on a plain object with what it reads.
-const endShift = ({ length, cardWidth, gap, endWidth, atEnd = true }, firstVisible) =>
+const endShift = (
+  { length, cardWidth, gap, endWidth, atEnd = true, focus = Infinity },
+  firstVisible
+) =>
   Carousel.prototype._endShift.call(
     {
       endWidth,
       cardWidth,
       _step: cardWidth + gap,
-      _window: { atEnd },
+      _window: { atEnd, focus },
       _dataSource: { length },
     },
     firstVisible
@@ -18,7 +21,9 @@ const endShift = ({ length, cardWidth, gap, endWidth, atEnd = true }, firstVisib
 describe('Carousel._endShift', () => {
   it('is 0 without endWidth or before the end', () => {
     expect(endShift({ length: 20, cardWidth: 270, gap: 20, endWidth: null }, 14)).toBe(0);
-    expect(endShift({ length: 20, cardWidth: 270, gap: 20, endWidth: 1690, atEnd: false }, 10)).toBe(0);
+    expect(
+      endShift({ length: 20, cardWidth: 270, gap: 20, endWidth: 1690, atEnd: false }, 10)
+    ).toBe(0);
   });
 
   it('slides left so the last card ends at endWidth (poster rows: 6 cards of 270 + 20)', () => {
@@ -42,4 +47,10 @@ describe('Carousel._endShift', () => {
     expect(endShift({ length: 13, cardWidth: 385, gap: 20, endWidth: 1750 }, 9)).toBe(0);
   });
 
+  it('never cuts the focused card: slides the rest once focus moves on (Live TV: 4 of 385 + 30, endWidth 1490)', () => {
+    // at the end, last card's right edge: 3 × 415 + 385 = 1630, 140 past 1490
+    const row = { length: 12, cardWidth: 385, gap: 30, endWidth: 1490 };
+    expect(endShift({ ...row, focus: 8 }, 8)).toBe(0); // the focused card is the first in view
+    expect(endShift({ ...row, focus: 9 }, 8)).toBe(140); // focus moved on: the rest of the slide
+  });
 });

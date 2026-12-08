@@ -5,7 +5,10 @@ import { imageBySize } from '../utils/imageSize';
 
 class SimpleRailItem {
   constructor(data) {
-    const { id, title, type, summary, images, meta, orientation, duration, progress, files } = data;
+    const { id, title, type, summary, meta, orientation, duration, progress, files } = data;
+    // Images come as an object, or as an array whose first element is that object (e.g. Live TV rails
+    // on Home); both are read the same way
+    const images = Array.isArray(data.images) ? data.images[0] : data.images;
 
     this.id = id;
     this.title = title;
@@ -100,8 +103,9 @@ class SimpleRailItem {
       );
     }
 
-    if (Array.isArray(images)) {
-      this.channelImages = images[0];
+    // Channels: their logo, shown when they have no poster of the size asked for
+    if (Array.isArray(data.images)) {
+      this.channelImages = images;
     }
   }
 

@@ -5,6 +5,7 @@ import ContinueWatchingCard from '../../components/CarouselCards/ContinueWatchin
 import ViewMoreCard from '../../components/CarouselCards/ViewMoreCard';
 import SportsEventCard from '../../components/CarouselCards/SportsEventCard';
 import EpisodeCard from '../../components/CarouselCards/EpisodeCard';
+import CategoryCard from '../../components/CarouselCards/CategoryCard';
 import BannerRow from '../../components/BannerRow/BannerRow';
 import { hasOwnCardBuilder, toCardConfig } from './railItems';
 import { fitImageSize } from '../../utils/imageSize';
@@ -13,6 +14,7 @@ import {
   CARD_SIZES,
   IMAGE_SIZES,
   IMG_PATH,
+  KEY_DELAYS_MS,
   RAIL_TYPES,
 } from '../../constants/globalConstants';
 
@@ -30,16 +32,17 @@ export const CAROUSEL_ENABLED = true;
 const CAROUSEL_WRAP = false;
 
 // wedotv's focus look (FocusableItem): a red border (colors.focus), 5px wide, 1px out and 4px over
-// the card's edge (so it touches the image, also on cards whose image is inset), a slight zoom and
+// the card's edge (so it touches the image, also on cards whose image is inset), a 15 px zoom and
 // no dimming
 const FOCUS_COLOR = 0xffd01c1f;
-const FOCUS_SCALE = 1.05;
+// Every focused card grows by this many px in width and in height (7.5 on each side)
+const FOCUS_GROW = 25;
 const withWedotvFocus = (Card) =>
   class extends Card {
-    _focusScale = FOCUS_SCALE;
+    _focusGrow = FOCUS_GROW;
     _unfocusedAlpha = 1;
     _borderColor = FOCUS_COLOR;
-    _borderWidth = 7;
+    _borderWidth = 6;
     _borderOutside = 1;
     // wedotv's placeholder image when a card's image fails to load
     _placeholderSrc = Utils.asset(IMG_PATH.EMPTY_RAIL_PH);
@@ -52,6 +55,7 @@ const WedotvContinueWatchingCard = class extends withWedotvFocus(ContinueWatchin
 const WedotvViewMoreCard = withWedotvFocus(ViewMoreCard);
 const WedotvSportsEventCard = withWedotvFocus(SportsEventCard);
 const WedotvEpisodeCard = withWedotvFocus(EpisodeCard);
+const WedotvCategoryCard = withWedotvFocus(CategoryCard);
 
 /**
  * Size of a card's element: its image. A row's slot (cardWidth × cardHeight) is wedotv's card size,
@@ -108,7 +112,12 @@ const continueWatchingRowCard = (item) => {
 const favoritesRowCard = (item) => {
   const { width: w, height: h } = CARD_SIZES.CONTINUE_WATCHING;
   if (isViewMore(item)) return { type: WedotvViewMoreCard, w, h, item };
-  return { type: WedotvPosterCard, w, h, item: { image: item.getLandscapePoster(WIDE_CARD_SIZE()).src } };
+  return {
+    type: WedotvPosterCard,
+    w,
+    h,
+    item: { image: item.getLandscapePoster(WIDE_CARD_SIZE()).src },
+  };
 };
 
 // Live Calendar ('sport_live'): wedotv's sports event card size (350 × 315), image as its
@@ -198,6 +207,15 @@ const isUnknownRailType = (railType) =>
   !CAROUSEL_RAIL_TYPES.includes(railType) &&
   !hasOwnCardBuilder(railType);
 
+// Alpha of every carousel row (not the hero's) while it doesn't have focus; 1: not dimmed
+const UNFOCUSED_ROW_ALPHA = 0.7;
+
+// Space for a row's title above its cards
+const ROW_TITLE_HEIGHT = 70;
+
+// Space between two cards in every row (the hero's row has its own HERO_GAP, also 30)
+const ROW_GAP = 30;
+
 // Rail types whose card size doesn't follow their cardType. Playlist rows get cardType POSTER from
 // the parser, but wedotv's playlist card is 420 wide (415 image) and 255 high whatever the stripe's
 // poster_format; HorizontalContainer gets this from the cards themselves through flex.
@@ -207,7 +225,7 @@ const isUnknownRailType = (railType) =>
 const userContentCardSize = {
   cardWidth: CARD_SIZES.CONTINUE_WATCHING.width,
   cardHeight: CARD_SIZES.CONTINUE_WATCHING.height,
-  gap: 20,
+  gap: ROW_GAP,
 };
 const CAROUSEL_CARD_SIZES = {
   [RAIL_TYPES.CONTINUE_WATCHING]: userContentCardSize,
@@ -215,7 +233,7 @@ const CAROUSEL_CARD_SIZES = {
   [RAIL_TYPES.COLLECTION]: {
     cardWidth: 420,
     cardHeight: CARD_SIZES.COLLECTION.container_height,
-    gap: 20,
+    gap: ROW_GAP,
   },
 };
 
@@ -231,16 +249,22 @@ const CAROUSEL_RAIL_LAYOUT = {
     y: 10,
     text: { fontFace: 'Montserrat-Bold', fontSize: 32, lineHeight: 39 },
   },
-  titleHeight: 65,
+  // Space for the title above the cards (65 until 7 Dec 2026; the row grows with it)
+  titleHeight: ROW_TITLE_HEIGHT,
   contentX: 10,
-  // Like HorizontalContainer: focus moves across the visible cards, the row scrolls at its edges
-  focusMode: 'edge',
+  // Focus stays on the first visible card and the row scrolls on every key, until it reaches its last
+  // cards; then focus moves on across them
+  focusMode: 'left',
   // Nothing left of the first card until the row first scrolls (it then wraps)
   emptyLeftAtStart: true,
+  // Left / Right at most every KEY_DELAYS_MS.HORIZONTAL, in every row on every page
+  keyDelay: KEY_DELAYS_MS.HORIZONTAL,
+  unfocusedAlpha: UNFOCUSED_ROW_ALPHA,
 };
 
-// Height VerticalContainer expects of a row: card height + 95, as HorizontalContainer rows
-const RAIL_EXTRA_HEIGHT = 95;
+// A row's height: card height + the title space + 30 below the cards (95 as HorizontalContainer rows,
+// 100 since the title space grew to 70)
+const RAIL_EXTRA_HEIGHT = ROW_TITLE_HEIGHT + 30;
 
 // Rails start 80-110px from the screen's left edge on every page; 120 keeps a margin
 const SCREEN_WIDTH = 1920;
@@ -269,10 +293,10 @@ export const getRailCardSize = ({ items, cardType = CARD_TYPES.POSTER }) => {
   const sizes = CARD_SIZES[cardType];
   const orientation = items && items.length ? items[0].orientation : undefined;
 
-  if (!orientation) return { cardWidth: sizes?.width, cardHeight: sizes?.height, gap: 20 };
+  if (!orientation) return { cardWidth: sizes?.width, cardHeight: sizes?.height, gap: ROW_GAP };
   return orientation === 'landscape'
-    ? { cardWidth: sizes?.landscape_width, cardHeight: sizes?.landscape_height, gap: 20 }
-    : { cardWidth: sizes?.poster_width, cardHeight: sizes?.poster_height, gap: 20 };
+    ? { cardWidth: sizes?.landscape_width, cardHeight: sizes?.landscape_height, gap: ROW_GAP }
+    : { cardWidth: sizes?.poster_width, cardHeight: sizes?.poster_height, gap: ROW_GAP };
 };
 
 /**
@@ -311,12 +335,21 @@ const getEndCount = (cardWidth, gap) => {
  * @param {number} index row index in its column
  * @param {boolean} isDetailsPlaylistAsset row on a details page (see railItems' posterCard)
  * @param {number} railWidth the width HorizontalContainer would give this rail
+ * @param {{ size?, cardFor?, railHeight?, contentTop? }} [options] a card size, card builder, row
+ *   height and space above the cards other than the rail type's (the VOD category cards)
  */
-export const constructCarouselRail = (rail, index, isDetailsPlaylistAsset, railWidth) => {
+export const constructCarouselRail = (
+  rail,
+  index,
+  isDetailsPlaylistAsset,
+  railWidth,
+  options = {}
+) => {
   const { items, railType, cardType = CARD_TYPES.POSTER, railTitle, railItemsOptions } = rail;
-  const { cardWidth, cardHeight, gap } = CAROUSEL_CARD_SIZES[railType] || getRailCardSize(rail);
+  const { cardWidth, cardHeight, gap } =
+    options.size || CAROUSEL_CARD_SIZES[railType] || getRailCardSize(rail);
   // Unknown rail types (see isUnknownRailType): poster cards, as wedotv shows them
-  const cardFor = CAROUSEL_CARDS[railType] || posterRowCard;
+  const cardFor = options.cardFor || CAROUSEL_CARDS[railType] || posterRowCard;
   // Rows ending in View More must not wrap (View More would sit between the last and first item).
   // Episode rows don't wrap either: a season reads from the first to the last episode.
   const endsWithViewMore = items[items.length - 1]?.type === RAIL_TYPES.VIEW_MORE;
@@ -329,7 +362,8 @@ export const constructCarouselRail = (rail, index, isDetailsPlaylistAsset, railW
     props: {
       ...CAROUSEL_RAIL_LAYOUT,
       railTitle,
-      railHeight: cardHeight + RAIL_EXTRA_HEIGHT,
+      railHeight: options.railHeight ?? cardHeight + RAIL_EXTRA_HEIGHT,
+      contentTop: options.contentTop ?? 0,
       meta: {
         railId: rail.railId,
         stripeId: rail.stripeId,
@@ -367,6 +401,43 @@ export const constructCarouselRail = (rail, index, isDetailsPlaylistAsset, railW
     },
   };
 };
+
+// Temporary switch (2026-12-07), to go back if the design is rejected: the VOD pages' categories
+// (Movies, Series, Sports) as a carousel row of CategoryCards (a gradient and the title) instead of
+// CategoryPicker's buttons. Off: the buttons again. Other category rails (series seasons, Live TV
+// genres, collection pages) keep their buttons either way.
+export const CATEGORY_CARDS_ENABLED = true;
+
+// Narrower (385) and lower (215) than a landscape card; the row keeps space below the cards
+const CATEGORY_CARD_SIZE = { cardWidth: 320, cardHeight: 140, gap: ROW_GAP };
+// The row has no title: space above the cards (from the hero's cards above) about as much as below
+// them (to the next rail's title)
+const CATEGORY_ROW_TOP = 45;
+const CATEGORY_ROW_HEIGHT = CATEGORY_ROW_TOP + CATEGORY_CARD_SIZE.cardHeight + 60;
+const CATEGORY_ROW_WIDTH = 1760;
+
+const categoryRowCard = (item) => ({ type: WedotvCategoryCard, item });
+
+/** Whether a VOD page's category rail is shown as CategoryCards (see CATEGORY_CARDS_ENABLED) */
+export const useCategoryCards = (rail) =>
+  CAROUSEL_ENABLED &&
+  CATEGORY_CARDS_ENABLED &&
+  rail?.railType === RAIL_TYPES.CATEGORY &&
+  rail.items?.length > 0;
+
+/**
+ * The VOD page's categories as a carousel row of CategoryCards (useCategoryCards(rail) must be true):
+ * no title; Enter opens the category, as its button did.
+ * @param {object} rail the parsed category rail (items: Category)
+ * @param {number} index row index in its column
+ */
+export const constructCategoryRail = (rail, index) =>
+  constructCarouselRail({ ...rail, railTitle: '' }, index, false, CATEGORY_ROW_WIDTH, {
+    size: CATEGORY_CARD_SIZE,
+    cardFor: categoryRowCard,
+    railHeight: CATEGORY_ROW_HEIGHT,
+    contentTop: CATEGORY_ROW_TOP,
+  });
 
 /**
  * Whether a rail is a banner shown as a BannerRow (one image) instead of a HorizontalContainer with one
@@ -420,12 +491,15 @@ export const heroCarouselProps = (items, { hasMore = false } = {}) => {
     visibleCount: Math.floor((HERO_ROW_WIDTH - firstX - cardWidth) / (cardWidth + HERO_GAP)) + 1,
     endCount: getEndCount(cardWidth, HERO_GAP),
     endWidth: HERO_ROW_WIDTH - firstX,
-    focusMode: 'edge',
+    // As the rows: focus on the first visible card, the row scrolls on every key
+    focusMode: 'left',
     infinite: true,
     // Nothing left of the first card until the row first scrolls, like the old row
     emptyLeftAtStart: true,
     clipToVisible: false,
     // The hero list is short (about 10 items), so ask for the next page a few cards before the end
     loadMoreThreshold: 3,
+    // Left / Right at most every KEY_DELAYS_MS.HORIZONTAL, as the rows
+    keyDelay: KEY_DELAYS_MS.HORIZONTAL,
   };
 };

@@ -26,6 +26,7 @@ const SETTINGS = [
   'emptyLeftAtStart',
   'endCount',
   'endWidth',
+  'keyDelay',
 ];
 
 /**
@@ -82,6 +83,9 @@ export default class Carousel extends Lightning.Component {
   endWidth = null;
   // (item, index) => template for the card, e.g. { type: PosterCard, props: {...} }; null: cardType
   cardConfig = null;
+  // Left / Right sooner than this (ms) after the last one let through are dropped (taken, the carousel
+  // doesn't move); 0: none
+  keyDelay = 0;
 
   // collision 2: Lightning passes pointer events through to the cards (which have collision true)
   static _template() {
@@ -325,16 +329,16 @@ export default class Carousel extends Lightning.Component {
   _placeStrip({ animate }) {
     const strip = this._Strip;
     const { firstVisible } = this._window;
-    // Focus moved inside the view (focusMode 'edge'): nothing to move (the end shift only depends on
-    // firstVisible, so it doesn't change either)
-    if (animate && firstVisible === this._baseCardNumber) return;
+    const target = PADDING - this._endShift(firstVisible);
+    // Focus moved inside the view and the end shift stayed the same: nothing to move
+    if (animate && firstVisible === this._baseCardNumber && target === this._stripTarget) return;
+    this._stripTarget = target;
     const shift = (firstVisible - this._baseCardNumber) * this._step;
     this._baseCardNumber = firstVisible;
     this._cards.forEach((card, cardNumber) => {
       card.x = (cardNumber - firstVisible) * this._step;
     });
 
-    const target = PADDING - this._endShift(firstVisible);
     // stop() before a direct set: a running transition would overwrite x on the next frame
     const transition = strip.transition('x');
     transition.stop();
@@ -361,12 +365,15 @@ export default class Carousel extends Lightning.Component {
    * endWidth: how far the cards slide left at the end so the last card ends inside endWidth. Never
    * further than the row has scrolled (firstVisible cards), so the first item never moves left of
    * the row's start: a short row whose items all fit on screen counts as "at the end" from the
-   * start, and must stay where it is.
+   * start, and must stay where it is. Never so far that the focused card is cut either (focusMode
+   * 'left': the focused card is the first one in view): the cards slide the rest of the way once
+   * focus moves on to the last cards.
    */
   _endShift(firstVisible) {
     if (this.endWidth == null || !this._window.atEnd) return 0;
     const lastRight = (this._dataSource.length - 1 - firstVisible) * this._step + this.cardWidth;
-    return Math.min(Math.max(0, lastRight - this.endWidth), firstVisible * this._step);
+    const focusedLeft = (this._window.focus - firstVisible) * this._step;
+    return Math.min(Math.max(0, lastRight - this.endWidth), firstVisible * this._step, focusedLeft);
   }
 
   _layout() {
@@ -427,11 +434,22 @@ export default class Carousel extends Lightning.Component {
   }
 
   _handleLeft() {
+    if (this._keyTooSoon()) return true;
     return this.previous();
   }
 
   _handleRight() {
+    if (this._keyTooSoon()) return true;
     return this.next();
+  }
+
+  // keyDelay: true while it hasn't passed since the last Left / Right let through
+  _keyTooSoon() {
+    if (!this.keyDelay) return false;
+    const now = Date.now();
+    if (now - (this._lastKeyAt ?? -Infinity) < this.keyDelay) return true;
+    this._lastKeyAt = now;
+    return false;
   }
 
   _handleEnter() {

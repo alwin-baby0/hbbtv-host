@@ -13,7 +13,7 @@ const heroItem = (props = {}) => ({
 });
 
 describe('heroCarouselProps', () => {
-  it('matches the old hero row: 385 × 215 cards, 30 apart, 4 before it scrolls; wraps once all loaded', () => {
+  it('matches the old hero row: 385 × 215 cards, 30 apart, 4 slots, scrolls on every key; wraps once all loaded', () => {
     const items = [heroItem()];
     const props = heroCarouselProps(items, { hasMore: true });
     expect(props).toMatchObject({
@@ -23,7 +23,7 @@ describe('heroCarouselProps', () => {
       cardHeight: 215,
       gap: 30,
       visibleCount: 4,
-      focusMode: 'edge',
+      focusMode: 'left',
       infinite: true,
       emptyLeftAtStart: true,
       endWidth: 1745,

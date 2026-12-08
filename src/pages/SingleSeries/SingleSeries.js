@@ -29,6 +29,9 @@ import { railItemConstructor } from '../utils/railItems';
 
 const states = ['HeroSection', 'BackButton', 'Items'];
 
+// px the episode rows' clip reaches left of the rows (the focused card grows past its left edge)
+const CLIP_MARGIN = 30;
+
 export default class SingleSeries extends Lightning.Component {
   _props = {};
 
@@ -76,15 +79,18 @@ export default class SingleSeries extends Lightning.Component {
         },
         zIndex: 2,
       },
+      // The clip starts CLIP_MARGIN left of the rows (the column moves right by as much, so the rows stay
+      // at x 110): the focused card's zoom and border on the left aren't cut
       Wrapper: {
         collision: true,
-        x: 110,
+        x: 110 - CLIP_MARGIN,
         y: 915,
         h: 600,
-        w: 1770,
+        w: 1770 + CLIP_MARGIN,
         clipping: true,
         Column: {
           collision: true,
+          x: CLIP_MARGIN,
           h: 600,
           w: 1770,
           type: VerticalContainer,
