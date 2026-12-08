@@ -207,6 +207,9 @@ const isUnknownRailType = (railType) =>
   !CAROUSEL_RAIL_TYPES.includes(railType) &&
   !hasOwnCardBuilder(railType);
 
+// Space between two cards in every row (the hero's row has its own HERO_GAP, also 30)
+const ROW_GAP = 30;
+
 // Rail types whose card size doesn't follow their cardType. Playlist rows get cardType POSTER from
 // the parser, but wedotv's playlist card is 420 wide (415 image) and 255 high whatever the stripe's
 // poster_format; HorizontalContainer gets this from the cards themselves through flex.
@@ -216,7 +219,7 @@ const isUnknownRailType = (railType) =>
 const userContentCardSize = {
   cardWidth: CARD_SIZES.CONTINUE_WATCHING.width,
   cardHeight: CARD_SIZES.CONTINUE_WATCHING.height,
-  gap: 20,
+  gap: ROW_GAP,
 };
 const CAROUSEL_CARD_SIZES = {
   [RAIL_TYPES.CONTINUE_WATCHING]: userContentCardSize,
@@ -224,7 +227,7 @@ const CAROUSEL_CARD_SIZES = {
   [RAIL_TYPES.COLLECTION]: {
     cardWidth: 420,
     cardHeight: CARD_SIZES.COLLECTION.container_height,
-    gap: 20,
+    gap: ROW_GAP,
   },
 };
 
@@ -280,10 +283,10 @@ export const getRailCardSize = ({ items, cardType = CARD_TYPES.POSTER }) => {
   const sizes = CARD_SIZES[cardType];
   const orientation = items && items.length ? items[0].orientation : undefined;
 
-  if (!orientation) return { cardWidth: sizes?.width, cardHeight: sizes?.height, gap: 20 };
+  if (!orientation) return { cardWidth: sizes?.width, cardHeight: sizes?.height, gap: ROW_GAP };
   return orientation === 'landscape'
-    ? { cardWidth: sizes?.landscape_width, cardHeight: sizes?.landscape_height, gap: 20 }
-    : { cardWidth: sizes?.poster_width, cardHeight: sizes?.poster_height, gap: 20 };
+    ? { cardWidth: sizes?.landscape_width, cardHeight: sizes?.landscape_height, gap: ROW_GAP }
+    : { cardWidth: sizes?.poster_width, cardHeight: sizes?.poster_height, gap: ROW_GAP };
 };
 
 /**
@@ -396,7 +399,7 @@ export const constructCarouselRail = (
 export const CATEGORY_CARDS_ENABLED = true;
 
 // Narrower (385) and lower (215) than a landscape card; the row keeps space below the cards
-const CATEGORY_CARD_SIZE = { cardWidth: 320, cardHeight: 140, gap: 20 };
+const CATEGORY_CARD_SIZE = { cardWidth: 320, cardHeight: 140, gap: ROW_GAP };
 // The row has no title: space above the cards (from the hero's cards above) about as much as below
 // them (to the next rail's title)
 const CATEGORY_ROW_TOP = 45;

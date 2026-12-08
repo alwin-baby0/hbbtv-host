@@ -25,7 +25,7 @@ describe('category cards row', () => {
     expect(props).toMatchObject({
       cardWidth: 320,
       cardHeight: 140,
-      gap: 20,
+      gap: 30,
       railTitle: '',
       railHeight: 245,
       contentTop: 45,
