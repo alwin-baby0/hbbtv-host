@@ -207,6 +207,9 @@ const isUnknownRailType = (railType) =>
   !CAROUSEL_RAIL_TYPES.includes(railType) &&
   !hasOwnCardBuilder(railType);
 
+// Alpha of every carousel row (not the hero's) while it doesn't have focus; 1: not dimmed
+const UNFOCUSED_ROW_ALPHA = 0.7;
+
 // Space for a row's title above its cards
 const ROW_TITLE_HEIGHT = 70;
 
@@ -256,6 +259,7 @@ const CAROUSEL_RAIL_LAYOUT = {
   emptyLeftAtStart: true,
   // Left / Right at most every KEY_DELAYS_MS.HORIZONTAL, in every row on every page
   keyDelay: KEY_DELAYS_MS.HORIZONTAL,
+  unfocusedAlpha: UNFOCUSED_ROW_ALPHA,
 };
 
 // A row's height: card height + the title space + 30 below the cards (95 as HorizontalContainer rows,

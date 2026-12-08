@@ -1,7 +1,10 @@
 import { Lightning } from '@lightningjs/sdk';
 import Carousel from './Carousel.js';
+import { animate } from '../../utils/appUtils';
 
 const TITLE_HEIGHT = 60;
+// How long the rail takes to dim or light up (unfocusedAlpha)
+const DIM = { duration: 0.2 };
 
 /**
  * A rail for a page's column of rails: an optional title above a Carousel.
@@ -45,6 +48,7 @@ export default class CarouselRail extends Lightning.Component {
    * - contentX: x of the first card
    * - contentTop: space above the cards when the rail has no title (default 0)
    * - railHeight: total height (default: title space + card height)
+   * - unfocusedAlpha: alpha of the rail (title and cards) while it doesn't have focus (default 1)
    */
   set props({
     railTitle = '',
@@ -54,9 +58,12 @@ export default class CarouselRail extends Lightning.Component {
     contentX = 0,
     contentTop = 0,
     railHeight,
+    unfocusedAlpha = 1,
     ...carouselProps
   } = {}) {
     this.meta = meta;
+    this._unfocusedAlpha = unfocusedAlpha;
+    this.alpha = this.attached && this.hasFocus() ? 1 : unfocusedAlpha;
     const contentY = railTitle ? titleHeight : contentTop;
     this.patch({
       Title: { ...titleStyle, visible: !!railTitle, text: { ...titleStyle.text, text: railTitle } },
@@ -142,5 +149,16 @@ export default class CarouselRail extends Lightning.Component {
 
   _getFocused() {
     return this._Carousel;
+  }
+
+  // Dimmed while unfocused (unfocusedAlpha), title and cards together: one alpha on the rail, which
+  // Lightning applies to everything in it as it draws (no texture redrawn); fades in DIM, at once
+  // with animations off
+  _focus() {
+    if (this._unfocusedAlpha !== 1) animate(this, 'alpha', 1, DIM);
+  }
+
+  _unfocus() {
+    if (this._unfocusedAlpha !== 1) animate(this, 'alpha', this._unfocusedAlpha, DIM);
   }
 }
