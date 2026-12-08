@@ -11,8 +11,10 @@ const hourly = (row, from = 95, to = 110, step = 1) => {
   return items;
 };
 
+// 500 px per hour: the numbers below are worked out at that scale (the app's own may differ)
 const make = (rows, settings = {}) => {
   const grid = new GridWindow({
+    pxPerHour: 500,
     rowCount: () => rows.length,
     programmes: (row) => rows[row],
     now: () => NOW,

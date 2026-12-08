@@ -14,7 +14,7 @@ import { indexAt, nearestIndex, rangeOverlapping } from './programmes.js';
 const HOUR = 60 * 60 * 1000;
 
 const DEFAULTS = {
-  pxPerHour: 500, // today's 8.33 px per minute
+  pxPerHour: 650, // 10.83 px per minute (500 until 7 Dec 2026)
   rowHeight: 105,
   cardGap: 10, // a card is drawn 10 px narrower than its time slot: the same gap as between rows (user)
   viewWidth: 1615,
