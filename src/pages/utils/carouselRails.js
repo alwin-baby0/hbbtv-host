@@ -32,16 +32,17 @@ export const CAROUSEL_ENABLED = true;
 const CAROUSEL_WRAP = false;
 
 // wedotv's focus look (FocusableItem): a red border (colors.focus), 5px wide, 1px out and 4px over
-// the card's edge (so it touches the image, also on cards whose image is inset), a slight zoom and
+// the card's edge (so it touches the image, also on cards whose image is inset), a 15 px zoom and
 // no dimming
 const FOCUS_COLOR = 0xffd01c1f;
-const FOCUS_SCALE = 1.05;
+// Every focused card grows by this many px in width and in height (7.5 on each side)
+const FOCUS_GROW = 25;
 const withWedotvFocus = (Card) =>
   class extends Card {
-    _focusScale = FOCUS_SCALE;
+    _focusGrow = FOCUS_GROW;
     _unfocusedAlpha = 1;
     _borderColor = FOCUS_COLOR;
-    _borderWidth = 5;
+    _borderWidth = 6;
     _borderOutside = 1;
     // wedotv's placeholder image when a card's image fails to load
     _placeholderSrc = Utils.asset(IMG_PATH.EMPTY_RAIL_PH);

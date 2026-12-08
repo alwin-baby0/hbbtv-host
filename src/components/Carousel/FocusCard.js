@@ -10,7 +10,9 @@ const FADE = { duration: 0.2 };
  * Base for carousel cards: the carousel's focus style and the pointer hook.
  *
  * - Focus: a 4px white border fades in around the card, and the card scales to `focusScale`
- *   (default 1.08; set it in the card's template).
+ *   (default 1.08; set it in the card's template). With `focusGrow` (px) set instead, the card grows
+ *   by that many pixels in width and in height whatever its size (scaleX and scaleY worked out from
+ *   its width and its focused height), so every card type grows the same.
  * - Unfocused cards are dimmed to `unfocusedAlpha` (default 0.9) and become fully opaque on focus.
  *   Lightning applies alpha to each element separately, not to the card as one picture, so layers
  *   that overlap inside a card show through each other while dimmed. Cards avoid that by hiding a
@@ -26,6 +28,8 @@ const FADE = { duration: 0.2 };
  */
 export default class FocusCard extends Lightning.Component {
   _focusScale = DEFAULT_FOCUS_SCALE;
+  // px the focused card grows in width and in height (null: scale by focusScale instead)
+  _focusGrow = null;
   _unfocusedAlpha = DEFAULT_UNFOCUSED_ALPHA;
   _isFocused = false;
   _focusHeight = null;
@@ -85,7 +89,7 @@ export default class FocusCard extends Lightning.Component {
 
   set focusScale(value) {
     this._focusScale = value;
-    if (this._isFocused) animate(this, 'scale', value, FADE);
+    if (this._isFocused) this._scaleTo(this._focusedScales());
   }
 
   get focusScale() {
@@ -175,16 +179,33 @@ export default class FocusCard extends Lightning.Component {
     this.fireAncestors('$carouselCardHovered', this);
   }
 
+  // The focused card's scaleX and scaleY: focusGrow px more in each direction, or focusScale
+  _focusedScales() {
+    const grow = this._focusGrow;
+    if (grow == null || !this.w || !this.focusHeight) {
+      return { scaleX: this._focusScale, scaleY: this._focusScale };
+    }
+    return {
+      scaleX: (this.w + grow) / this.w,
+      scaleY: (this.focusHeight + grow) / this.focusHeight,
+    };
+  }
+
+  _scaleTo({ scaleX, scaleY }) {
+    animate(this, 'scaleX', scaleX, FADE);
+    animate(this, 'scaleY', scaleY, FADE);
+  }
+
   _focus() {
     this._isFocused = true;
-    animate(this, 'scale', this._focusScale, FADE);
+    this._scaleTo(this._focusedScales());
     animate(this, 'alpha', 1, FADE);
     animate(this.tag('Border'), 'alpha', 1, FADE);
   }
 
   _unfocus() {
     this._isFocused = false;
-    animate(this, 'scale', 1, FADE);
+    this._scaleTo({ scaleX: 1, scaleY: 1 });
     animate(this, 'alpha', this._unfocusedAlpha, FADE);
     animate(this.tag('Border'), 'alpha', 0, FADE);
   }
