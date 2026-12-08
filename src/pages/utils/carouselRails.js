@@ -249,8 +249,9 @@ const CAROUSEL_RAIL_LAYOUT = {
   // Space for the title above the cards (65 until 7 Dec 2026; the row grows with it)
   titleHeight: ROW_TITLE_HEIGHT,
   contentX: 10,
-  // Like HorizontalContainer: focus moves across the visible cards, the row scrolls at its edges
-  focusMode: 'edge',
+  // Focus stays on the first visible card and the row scrolls on every key, until it reaches its last
+  // cards; then focus moves on across them
+  focusMode: 'left',
   // Nothing left of the first card until the row first scrolls (it then wraps)
   emptyLeftAtStart: true,
   // Left / Right at most every KEY_DELAYS_MS.HORIZONTAL, in every row on every page
@@ -486,7 +487,8 @@ export const heroCarouselProps = (items, { hasMore = false } = {}) => {
     visibleCount: Math.floor((HERO_ROW_WIDTH - firstX - cardWidth) / (cardWidth + HERO_GAP)) + 1,
     endCount: getEndCount(cardWidth, HERO_GAP),
     endWidth: HERO_ROW_WIDTH - firstX,
-    focusMode: 'edge',
+    // As the rows: focus on the first visible card, the row scrolls on every key
+    focusMode: 'left',
     infinite: true,
     // Nothing left of the first card until the row first scrolls, like the old row
     emptyLeftAtStart: true,
