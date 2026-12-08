@@ -48,6 +48,11 @@ const withWedotvFocus = (Card) =>
     _placeholderSrc = Utils.asset(IMG_PATH.EMPTY_RAIL_PH);
   };
 const WedotvPosterCard = withWedotvFocus(PosterCard);
+// The hero row's cards: a box (the category cards' dark blue-grey) until their image loads
+const HERO_LOADING_COLOR = 0xff2a2d40;
+const WedotvHeroCard = class extends WedotvPosterCard {
+  _loadingColor = HERO_LOADING_COLOR;
+};
 const WedotvContinueWatchingCard = class extends withWedotvFocus(ContinueWatchingCard) {
   // wedotv's play icon above the progress bar
   _playIconSrc = Utils.asset(IMG_PATH.PLAY_BTN_PLAYER);
@@ -167,7 +172,7 @@ const playlistRowCard = (item) => {
 // Hero row (Gallery's row of small cards under the big image): only the landscape image at wedotv's
 // hero card size (385 × 215, HeroRailItem), so the poster card at that size
 const heroRowCard = (item) => ({
-  type: WedotvPosterCard,
+  type: WedotvHeroCard,
   w: CARD_SIZES.HERO.image_width,
   h: CARD_SIZES.HERO.image_height,
   item: { image: item.getLandscapePoster(HERO_CARD_SIZE())?.src || '' },
