@@ -124,6 +124,7 @@ export default class Home extends Lightning.Component {
       keysBlocked: () => !!(window.Didomi && window.didomiVisible),
       onFocus: (index, section, result) => this._sectionFocused(result),
       loadMore: () => this._loadMoreRails(),
+      hasMore: () => HomePageService.hasMore,
     });
 
     if (sliderData) {
@@ -147,7 +148,9 @@ export default class Home extends Lightning.Component {
 
   // Near the last rail: the next stripes as page sections (once at a time, only while more exist)
   async _loadMoreRails() {
-    if (!HomePageService.hasMore || HomePageService.loading) return null;
+    // (the scroller asks once at a time; the service's loading flag is shared with its other requests,
+    // e.g. the hero's next page, so it isn't checked here)
+    if (!HomePageService.hasMore) return null;
     const newStripes = await HomePageService.fetchMoreStripes();
     return newStripes ? homeRails(newStripes) : null;
   }

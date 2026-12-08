@@ -29,6 +29,7 @@ export default async function (page, { vodType, cmpShown }) {
     categoryRail: VodService.contentStripes,
     vodType,
     fetchMoreStripes: (index) => VodService.fetchMoreStripes(index),
+    hasMoreStripes: () => VodService.hasMoreStripes,
     sliderData: VodService.heroSectionItems,
     fetchMoreHeroStripes: () => VodService.fetchMoreItemsForHeroSection(),
     cmpShown,

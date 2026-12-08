@@ -70,6 +70,7 @@ export default class VodPreview extends Lightning.Component {
   _props = {
     vodType: undefined,
     fetchMoreStripes: async () => null,
+    hasMoreStripes: () => false,
     fetchMoreHeroStripes: async () => null,
   };
   _reloadTimeout = null;
@@ -203,6 +204,7 @@ export default class VodPreview extends Lightning.Component {
       keysBlocked: () => !!(window.Didomi && window.didomiVisible),
       onFocus: (index, section, result) => this._sectionFocused(result),
       loadMore: () => this._loadMoreRails(),
+      hasMore: () => this._props.hasMoreStripes(),
     });
 
     if (sliderData) {

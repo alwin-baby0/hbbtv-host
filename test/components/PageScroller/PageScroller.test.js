@@ -47,7 +47,7 @@ const create = (sections, settings = {}) => {
 };
 
 describe('PageScroller', () => {
-  it('builds as a real Lightning component (no clash with Lightning\'s own fields)', () => {
+  it("builds as a real Lightning component (no clash with Lightning's own fields)", () => {
     const scroller = TestRenderer.create({ Scroller: { type: PageScroller } }).getInstance();
     scroller.setup({ sections: [hero, rail] });
     expect(scroller.sectionCount).toBe(2);
@@ -81,7 +81,11 @@ describe('PageScroller', () => {
     expect(scroller._handleDown()).toBe(true);
     // the page moves so the rail sits at the peek line (it jumps there: animations are off by default)
     expect(layer.y).toBe(-(950 - 90));
-    expect(onFocus).toHaveBeenCalledWith(1, expect.objectContaining({ kind: 'rail' }), expect.objectContaining({ first: false }));
+    expect(onFocus).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ kind: 'rail' }),
+      expect.objectContaining({ first: false })
+    );
     expect(scroller._refocus).toHaveBeenCalled();
   });
 
@@ -145,6 +149,49 @@ describe('PageScroller', () => {
     expect(layer.children).toHaveLength(6);
     expect(layer.children[5].y).toBe(950 + 485 * 4);
     expect(scroller.sectionCount).toBe(6);
+  });
+
+  it('keeps asking while focus is still near the end once rows arrive, without another key', async () => {
+    const resolves = [];
+    const loadMore = jest.fn(() => new Promise((r) => resolves.push(r)));
+    let more = true;
+    const { scroller } = create([hero, rail, rail, rail], { loadMore, hasMore: () => more });
+    for (let i = 0; i < 3; i++) {
+      scroller._handleDown();
+      now += KEY_DELAYS_MS.VERTICAL;
+    }
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    resolves[0]([rail]); // focus on 3 of 0..4: still within 2 of the end
+    await new Promise((r) => setTimeout(r));
+    expect(loadMore).toHaveBeenCalledTimes(2);
+    more = false; // the last rows were asked for
+    resolves[1]([rail, rail]);
+    await new Promise((r) => setTimeout(r));
+    expect(loadMore).toHaveBeenCalledTimes(2);
+    expect(scroller.sectionCount).toBe(7);
+  });
+
+  it('stops asking when the page asked for nothing (null)', async () => {
+    const loadMore = jest.fn(async () => null);
+    const { scroller } = create([hero, rail, rail], { loadMore, hasMore: () => true });
+    scroller._handleDown();
+    await new Promise((r) => setTimeout(r));
+    expect(loadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('the last row scrolls like any other while its next rows load, even after the page has asked for its last ones', async () => {
+    let resolve;
+    const loadMore = jest.fn(() => new Promise((r) => (resolve = r)));
+    const { scroller } = create([hero, rail, rail, rail], { loadMore, hasMore: () => false });
+    for (let i = 0; i < 3; i++) {
+      scroller._handleDown();
+      now += KEY_DELAYS_MS.VERTICAL;
+    }
+    // focus on the last row while its next rows load: at the peek line (90)
+    expect(scroller._layout.yOf(3) - scroller._layout.scrollY).toBe(90);
+    resolve([]);
+    await new Promise((r) => setTimeout(r));
+    expect(scroller._loading).toBe(false);
   });
 
   it('drops rows that finish loading after the page was rebuilt', async () => {

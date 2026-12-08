@@ -24,7 +24,8 @@ const DEFAULTS = {
   slideDuration: 0.2, // s, how long the Sections layer takes to slide to its new position
   keysBlocked: () => false, // true while keys and the mouse must do nothing (e.g. the consent dialog)
   onFocus: null, // (index, section, result) called after focus moved to another section
-  loadMore: null, // async () => more sections, or [] / null when there are none; asked near the end
+  loadMore: null, // async () => more sections ([] when a batch had none), null when none were asked for
+  hasMore: () => false, // true while loadMore can still bring more sections
 };
 
 export default class PageScroller extends Lightning.Component {
@@ -55,7 +56,7 @@ export default class PageScroller extends Lightning.Component {
   /**
    * Builds the page: creates every section's element, places it, and focuses the first section.
    * Layout settings (peek, gap, viewHeight, drawAround, loadAhead) go to PageLayout; the rest
-   * (slideDuration, onFocus, loadMore, keysBlocked) are used here.
+   * (slideDuration, onFocus, loadMore, hasMore, keysBlocked) are used here.
    * @param {object} options
    * @param {Array<{kind, height, focusable?, template}>} options.sections
    */
@@ -67,7 +68,10 @@ export default class PageScroller extends Lightning.Component {
         ([, v]) => v !== undefined
       )
     );
-    this._layout = new PageLayout({ ...layoutSettings, sections: [] });
+    // More sections can come while a load is running too (the page's hasMore turns false as soon as
+    // its last rows are asked for, before they arrive)
+    const hasMore = () => this._loading || this._settings.hasMore();
+    this._layout = new PageLayout({ ...layoutSettings, hasMore, sections: [] });
     this._animated = false;
     this._sectionsLayer.childList.clear();
     this._drawn = [0, -1];
@@ -225,17 +229,22 @@ export default class PageScroller extends Lightning.Component {
 
   // Asks the page for more sections (once at a time) and adds what comes back at the bottom. If the
   // page was rebuilt meanwhile (e.g. Movies -> Series while rows were loading), the rows are dropped.
+  // Focus still near the end once they're in (Down held while rows loaded): asks for the next ones
+  // at once, without waiting for another key. Stops when the page asked for nothing (null).
   async _loadMore() {
     const { loadMore } = this._settings;
     if (!loadMore || this._loading) return;
     const build = this._buildCount;
     this._loading = true;
+    let more = null;
     try {
-      const more = await loadMore();
+      more = await loadMore();
       if (build === this._buildCount && more && more.length) this.append(more);
     } finally {
       if (build === this._buildCount) this._loading = false;
     }
+    if (build !== this._buildCount || !more) return;
+    if (this._settings.hasMore() && this._layout.nearEnd()) this._loadMore();
   }
 
   // ---------------------------------------------------------------- mouse

@@ -10,7 +10,9 @@
 // - if a banner is right below the focused section, the page scrolls a bit further when needed so the
 //   whole banner is on screen
 // - the last focusable section "settles": if it's already fully on screen the page doesn't move;
-//   otherwise it scrolls just enough for its bottom to reach the bottom of the screen
+//   otherwise it scrolls just enough for its bottom to reach the bottom of the screen. Only once the
+//   page can't load more (hasMore): until then the last loaded section scrolls like any other, and
+//   the rows that load next fill the space below it
 // - the first focusable section sits at the page's top (scroll 0; a page that starts with a spacer,
 //   e.g. no hero, keeps its first section below the navbar), unless a banner right below it needs a
 //   little more to be shown in full
@@ -25,6 +27,7 @@ const DEFAULTS = {
   gap: 0, // px between two sections
   drawAround: 2, // sections drawn above and below the focused one
   loadAhead: 2, // more sections are asked for when focus is this close to the last one
+  hasMore: () => false, // true while more sections can still be loaded below the last one
 };
 
 /**
@@ -44,6 +47,7 @@ export default class PageLayout {
    * @param {number} [options.gap]
    * @param {number} [options.drawAround]
    * @param {number} [options.loadAhead]
+   * @param {() => boolean} [options.hasMore]
    */
   constructor({ sections = [], ...settings } = {}) {
     this.settings = { ...DEFAULTS, ...settings };
@@ -189,7 +193,7 @@ export default class PageLayout {
 
     // The last section settles: stay if it's fully on screen, else bring its bottom to the screen's
     // bottom (but never past the peek line)
-    if (!first && index === this._lastFocusable()) {
+    if (!first && index === this._lastFocusable() && !this.settings.hasMore()) {
       const bottom = top + this.sections[index].height;
       const onScreen = top >= from && bottom <= from + viewHeight;
       if (onScreen) return from;

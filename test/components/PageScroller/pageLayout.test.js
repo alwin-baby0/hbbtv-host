@@ -104,6 +104,27 @@ describe('the end of the page', () => {
     expect(page.yOf(2) + 700 - page.scrollY).toBe(1080);
   });
 
+  it('while more rows can load, the last loaded rail goes to the peek line like any other', () => {
+    let more = true;
+    const page = new PageLayout({
+      sections: [hero, poster, poster, poster, landscape],
+      hasMore: () => more,
+    });
+    page.down();
+    page.down();
+    page.down();
+    const result = page.down();
+    expect(result.scrolled).toBe(true);
+    expect(page.yOf(4) - page.scrollY).toBe(90);
+    // nothing more came: from then on it settles as on a page that never had more
+    more = false;
+    const settled = new PageLayout({ sections: [hero, poster, poster, poster, landscape] });
+    [1, 2, 3, 4].forEach(() => settled.down());
+    page.up();
+    page.down();
+    expect(page.scrollY).toBe(settled.scrollY);
+  });
+
   it('a page shorter than the screen never scrolls', () => {
     const page = new PageLayout({ sections: [categories, landscape] });
     page.down();
@@ -153,7 +174,8 @@ describe('drawing only what is near', () => {
     const [first, last] = page.drawnRange();
     // every section on screen (scrollY .. scrollY + 1080) is drawn
     for (let i = 0; i < page.sections.length; i++) {
-      const onScreen = page.yOf(i) < page.scrollY + 1080 && page.yOf(i) + page.sections[i].height > page.scrollY;
+      const onScreen =
+        page.yOf(i) < page.scrollY + 1080 && page.yOf(i) + page.sections[i].height > page.scrollY;
       if (onScreen) expect(i >= first && i <= last).toBe(true);
     }
     expect(last).toBeGreaterThan(6 + 2); // beyond the usual two below
