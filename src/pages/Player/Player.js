@@ -1536,13 +1536,10 @@ export default class Player extends Lightning.Component {
             return true;
           }
 
-          if (this._wasHidden) {
-            this._wasHidden = false
-            if (!this._props.isLive) {
-              this._setState('SeekBar')
-              return true;
-            }
-          }
+          if (this._wasHidden) this._wasHidden = false
+
+          // Live: no seek bar (only the pause button); taken here so it goes nowhere else
+          if (this._props.isLive) return true;
 
           this._setState('SeekBar');
         }
