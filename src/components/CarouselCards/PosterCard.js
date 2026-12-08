@@ -18,8 +18,10 @@ const RADIUS = 6;
  *
  * Nothing while the image loads, like wedotv's card (its Image element has no texture until
  * loaded): a placeholder rectangle would be one more shape to draw per loading card, which adds up
- * on slow TVs where many cards load at once while moving through the rails. If the image fails,
- * FocusCard shows the card's placeholder image instead (wedotv's, see carouselRails.js).
+ * on slow TVs where many cards load at once while moving through the rails. A card can turn one on
+ * with `_loadingColor` (FocusCard's loading box, hidden once the image is in; the hero row does). If
+ * the image fails, FocusCard shows the card's placeholder image instead (wedotv's, see
+ * carouselRails.js).
  */
 export default class PosterCard extends FocusCard {
   get cardRadius() {
@@ -49,6 +51,11 @@ export default class PosterCard extends FocusCard {
 
   get item() {
     return this._item;
+  }
+
+  // The loading box (_loadingColor) stands in for the poster
+  get _mainImage() {
+    return this.tag('Poster');
   }
 
   _render() {

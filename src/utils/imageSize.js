@@ -49,13 +49,13 @@ export const fitImageSize = (displayHeight, max = '1080') => {
 };
 
 // Full-screen background images are 883 high.
-// The hero has always shown its background at 360 (640x360): the hero carousel puts that in before
-// the larger one GalleryItem asks for loads, so it stays at 360 (no image gets bigger).
+// The hero's: 720 (1280x720, 3.7 MB) on a 1080p screen, 576 (1024x576, 2.4 MB) on a 720p one
+// (precision 2/3: 589 real pixels); 360 until 8 Dec 2026.
 // The movie page loaded 1080 (1920x1080, 8.3 MB): now enough for this screen, at most 720 (1280x720).
 const BACKGROUND_HEIGHT = 883;
 
 /** The size of the hero's background image */
-export const heroBackgroundSize = () => fitImageSize(BACKGROUND_HEIGHT, '360');
+export const heroBackgroundSize = () => fitImageSize(BACKGROUND_HEIGHT, '720');
 
 /** The size of the movie page's background image */
 export const pageBackgroundSize = () => fitImageSize(BACKGROUND_HEIGHT, '720');

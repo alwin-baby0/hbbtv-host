@@ -41,6 +41,9 @@ export default class FocusCard extends Lightning.Component {
   _borderOutside = BORDER;
   // Image shown when a card's image fails to load (see _imageFailed); none by default
   _placeholderSrc = null;
+  // Colour of the box shown behind the card's main image (_mainImage) until it has loaded, also when
+  // a reused card gets another item; null: none (nothing shows while loading)
+  _loadingColor = null;
 
   get cardRadius() {
     return 6;
@@ -48,6 +51,7 @@ export default class FocusCard extends Lightning.Component {
 
   _init() {
     this.alpha = this._isFocused ? 1 : this._unfocusedAlpha;
+    if (this._loadingColor != null) this._addLoadingBox();
     // getRoundRect strokes a path whose top left sits at (width / 2 + 1) inside its texture, with the
     // stroke centred on the path. The path runs (outside - width / 2) outside the card's edge, so
     // the stroke reaches `outside` pixels out and the rest of its width in over the card.
@@ -74,6 +78,43 @@ export default class FocusCard extends Lightning.Component {
       this._borderColor,
       false
     );
+  }
+
+  /**
+   * The element of the card's main image, which the loading box (`_loadingColor`) stands in for.
+   * Cards that support the box return it; none by default.
+   */
+  get _mainImage() {
+    return null;
+  }
+
+  // The loading box: behind everything, with the card's corners. One white rounded rectangle tinted
+  // by `color`; Lightning shares canvas textures by their settings, so every card of a size uses the
+  // same one (one upload). Hidden while the image is there, so it costs nothing to draw then.
+  _addLoadingBox() {
+    const { w, h } = this;
+    this.childList.addAt(
+      this.stage.c({
+        ref: 'LoadingBox',
+        x: -1,
+        y: -1,
+        visible: false,
+        color: this._loadingColor,
+        texture: Lightning.Tools.getRoundRect(w, h, this.cardRadius, 0, 0, true, 0xffffffff),
+      }),
+      0
+    );
+    const image = this._mainImage;
+    if (image) this._updateLoadingBox(image);
+  }
+
+  // Shown while the main image has a texture that hasn't loaded yet, or none at all (no image, or it
+  // failed without a placeholder); hidden once it's loaded. A reused card gets here on every new
+  // item (_setImage), so the box comes back until the new item's image is in.
+  _updateLoadingBox(element) {
+    const box = this.tag('LoadingBox');
+    if (!box || element !== this._mainImage) return;
+    box.visible = !element.texture?.source?.isLoaded();
   }
 
   /** Height of the card while focused (and of its border); the card's height unless set. */
@@ -118,11 +159,15 @@ export default class FocusCard extends Lightning.Component {
     this._releaseImage(element);
     element.texture = null;
     element.__src = src;
+    if (src) element.texture = { type: Lightning.textures.ImageTexture, src };
+    this._updateLoadingBox(element);
     if (!src) return;
-    element.texture = { type: Lightning.textures.ImageTexture, src };
     if (!element.__holdsImages) {
       element.__holdsImages = true;
-      element.on('txLoaded', () => this._holdImage(element));
+      element.on('txLoaded', () => {
+        this._holdImage(element);
+        this._updateLoadingBox(element);
+      });
       element.on('txError', () => this._imageFailed(element));
     }
   }

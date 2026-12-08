@@ -1,8 +1,15 @@
-import { heroBackgroundSize, pageBackgroundSize, fitImageSize, imageBySize, resetImageScale } from 'src/utils/imageSize.js';
+import {
+  heroBackgroundSize,
+  pageBackgroundSize,
+  fitImageSize,
+  imageBySize,
+  resetImageScale,
+} from 'src/utils/imageSize.js';
 
 // Image sizes: just enough for the element on this screen, never above the given maximum
 
-const list = (kind, heights) => heights.map((h) => ({ key: `poster_${kind}_${h}`, src: `/${h}/${kind}.png` }));
+const list = (kind, heights) =>
+  heights.map((h) => ({ key: `poster_${kind}_${h}`, src: `/${h}/${kind}.png` }));
 const all = list('landscape', [180, 270, 360, 480, 576, 720, 1080]);
 
 describe('fitImageSize', () => {
@@ -22,12 +29,16 @@ describe('fitImageSize', () => {
     expect(pageBackgroundSize()).toBe('720');
   });
 
-  it('never goes above the maximum (episode cards keep 180, the hero background 360)', () => {
+  it('never goes above the maximum (episode cards keep 180)', () => {
     resetImageScale(1);
     expect(fitImageSize(235, '180')).toBe('180');
-    expect(heroBackgroundSize()).toBe('360');
+  });
+
+  it('the hero background: 720 on a 1080p screen, 576 on a 720p one', () => {
+    resetImageScale(1);
+    expect(heroBackgroundSize()).toBe('720');
     resetImageScale(2 / 3);
-    expect(heroBackgroundSize()).toBe('360');
+    expect(heroBackgroundSize()).toBe('576');
   });
 });
 
