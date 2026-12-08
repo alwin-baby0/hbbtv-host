@@ -207,6 +207,9 @@ const isUnknownRailType = (railType) =>
   !CAROUSEL_RAIL_TYPES.includes(railType) &&
   !hasOwnCardBuilder(railType);
 
+// Space for a row's title above its cards
+const ROW_TITLE_HEIGHT = 70;
+
 // Space between two cards in every row (the hero's row has its own HERO_GAP, also 30)
 const ROW_GAP = 30;
 
@@ -243,7 +246,8 @@ const CAROUSEL_RAIL_LAYOUT = {
     y: 10,
     text: { fontFace: 'Montserrat-Bold', fontSize: 32, lineHeight: 39 },
   },
-  titleHeight: 65,
+  // Space for the title above the cards (65 until 7 Dec 2026; the row grows with it)
+  titleHeight: ROW_TITLE_HEIGHT,
   contentX: 10,
   // Like HorizontalContainer: focus moves across the visible cards, the row scrolls at its edges
   focusMode: 'edge',
@@ -253,8 +257,9 @@ const CAROUSEL_RAIL_LAYOUT = {
   keyDelay: KEY_DELAYS_MS.HORIZONTAL,
 };
 
-// Height VerticalContainer expects of a row: card height + 95, as HorizontalContainer rows
-const RAIL_EXTRA_HEIGHT = 95;
+// A row's height: card height + the title space + 30 below the cards (95 as HorizontalContainer rows,
+// 100 since the title space grew to 70)
+const RAIL_EXTRA_HEIGHT = ROW_TITLE_HEIGHT + 30;
 
 // Rails start 80-110px from the screen's left edge on every page; 120 keeps a margin
 const SCREEN_WIDTH = 1920;
